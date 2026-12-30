@@ -2203,7 +2203,7 @@ database_engine_install() {
 dbgate_sync() {
   [[ ! -e /etc/xpanel-host/dbgate.disabled ]] || fail "DbGate is disabled by the server administrator."
   dbgate_executable >/dev/null || fail "DbGate is not installed."
-  local source="$STATE_ROOT/storage/app/dbgate/runtime.env" port="${XPANEL_DBGATE_PORT:-}" unit user working executable attempt http_code ready=false writable_sites=""
+  local source="$STATE_ROOT/storage/app/dbgate/runtime.env" port="${XPANEL_DBGATE_PORT:-}" unit user working executable attempt http_code ready=false writable_sites="" directory
   [[ -f "$source" && ! -L "$source" ]] || fail "DbGate staged configuration is unavailable."
   if [[ "${XPANEL_MANAGEMENT_MODE:-}" == vps-instance ]]; then
     [[ "${XPANEL_INSTANCE_ID:-}" =~ ^[a-f0-9-]{36}$ ]] || fail "Invalid managed DbGate instance."
@@ -2232,6 +2232,17 @@ dbgate_sync() {
     writable_sites=" $ACCOUNT_HOME/public_html"
   fi
   install -d -o "$user" -g "$user" -m 0700 "$working"
+  [[ ! -L "$working" ]] || fail "DbGate data directory must not be a symbolic link."
+  # The panel owns storage and may keep it at 0750. DbGate runs as the
+  # hosting account, so it needs traverse-only access to every parent.
+  directory="$(dirname "$working")"
+  while [[ "$directory" != / ]]; do
+    [[ -d "$directory" && ! -L "$directory" ]] || fail "Invalid DbGate data directory parent: $directory"
+    setfacl -m "u:$user:--x" "$directory" || fail "Could not grant DbGate access to $directory."
+    directory="$(dirname "$directory")"
+  done
+  runuser -u "$user" -- test -w "$working" \
+    || fail "DbGate user $user cannot write to its data directory."
   # systemd reads EnvironmentFile before switching to the DbGate UID. Keep
   # the staged file writable by the panel so later connection changes work.
   chown "$SITE_USER:$SITE_GROUP" "$source"
