@@ -437,6 +437,11 @@ if [[ "$UPDATE_MODE" == "repair" || ! -f /etc/php/$(php -r 'echo PHP_MAJOR_VERSI
   || changed_matches '^scripts/configure-panel-uploads\.sh$'; then
   bash "$ROOT/scripts/configure-panel-uploads.sh"
 fi
+if [[ -f "$ROOT/storage/app/dbgate/runtime.env" && ! -e /etc/xpanel-host/dbgate.disabled ]] \
+  && { [[ "$UPDATE_MODE" == "repair" ]] || changed_matches '^(scripts/xpanel-site-helper\.sh|install\.sh)$' \
+       || ! grep -qF 'include /etc/nginx/snippets/xpanel-dbgate.conf;' /etc/nginx/sites-available/xpanel-host-panel.conf; }; then
+  bash "$ROOT/scripts/xpanel-site-helper.sh" dbgate-sync
+fi
 
 sudo -u "$site_user" php "$ROOT/artisan" optimize
 if [[ "$maintenance_enabled" == "true" ]]; then

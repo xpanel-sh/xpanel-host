@@ -755,7 +755,7 @@ EOF
 }
 
 configure_panel_vhost() {
-  local php_version panel_host panel_listen terminal_nginx_block=""
+  local php_version panel_host panel_listen terminal_nginx_block="" dbgate_nginx_block=""
   php_version="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
   if [[ "${XPANEL_PANEL_ACCESS_MODE:-ip}" == "domain" && -n "${XPANEL_PANEL_DOMAIN:-}" ]]; then
     panel_host="$XPANEL_PANEL_DOMAIN"
@@ -788,12 +788,17 @@ NGINX
 )"
   fi
 
+  if [[ -f /etc/nginx/snippets/xpanel-dbgate.conf && ! -L /etc/nginx/snippets/xpanel-dbgate.conf ]]; then
+    dbgate_nginx_block='    include /etc/nginx/snippets/xpanel-dbgate.conf;'
+  fi
+
   cat > /etc/nginx/sites-available/xpanel-host-panel.conf <<EOF
 server {
     listen $panel_listen;
     server_name $panel_host;
     root $ROOT/public;
     index index.php;
+$dbgate_nginx_block
 
     location / {
         try_files \$uri \$uri/ /index.php?\$query_string;

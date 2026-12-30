@@ -627,7 +627,7 @@ site_root_migrate() {
 
 panel_access_apply() {
   local mode="$2" value="$3" port="${4:-80}"
-  local panel_host panel_listen panel_url php_version terminal_nginx_block=""
+  local panel_host panel_listen panel_url php_version terminal_nginx_block="" dbgate_nginx_block=""
   php_version="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
   [[ -S "/run/php/php$php_version-fpm.sock" ]] || fail "PHP-FPM socket is not available."
 
@@ -668,6 +668,10 @@ NGINX
 )"
   fi
 
+  if [[ -f /etc/nginx/snippets/xpanel-dbgate.conf && ! -L /etc/nginx/snippets/xpanel-dbgate.conf ]]; then
+    dbgate_nginx_block='    include /etc/nginx/snippets/xpanel-dbgate.conf;'
+  fi
+
   local target="/etc/nginx/sites-available/xpanel-host-panel.conf"
   local temporary backup=""
   temporary="$(mktemp /etc/nginx/sites-available/.xpanel-host-panel.XXXXXX)"
@@ -681,6 +685,7 @@ server {
     server_name $panel_host;
     root $ROOT/public;
     index index.php;
+$dbgate_nginx_block
 
     location / { try_files \$uri \$uri/ /index.php?\$query_string; }
     location ~ \.php\$ {
@@ -2288,8 +2293,10 @@ location /dbgate/ {
 }
 EOF
       chmod 0644 /etc/nginx/snippets/xpanel-dbgate.conf
-      if [[ -f /etc/nginx/sites-available/xpanel-host.conf ]] && ! grep -qF 'xpanel-dbgate.conf' /etc/nginx/sites-available/xpanel-host.conf; then
-        sed -i '/^[[:space:]]*server[[:space:]]*{/a\    include /etc/nginx/snippets/xpanel-dbgate.conf;' /etc/nginx/sites-available/xpanel-host.conf
+      local panel_vhost=/etc/nginx/sites-available/xpanel-host-panel.conf
+      [[ -f "$panel_vhost" && ! -L "$panel_vhost" ]] || fail "Host panel vhost is unavailable."
+      if ! grep -qF 'include /etc/nginx/snippets/xpanel-dbgate.conf;' "$panel_vhost"; then
+        sed -i '/^[[:space:]]*server[[:space:]]*{/a\    include /etc/nginx/snippets/xpanel-dbgate.conf;' "$panel_vhost"
       fi
   fi
   systemctl daemon-reload
