@@ -59,6 +59,26 @@
       sidebarTitle.replaceChildren(brand);
     }
 
+    const currentTable = ['select', 'edit', 'table', 'create', 'indexes', 'foreign', 'trigger', 'check', 'view']
+      .map((key) => new URLSearchParams(window.location.search).get(key)).find(Boolean);
+    menu.querySelectorAll('#tables > li').forEach((row) => {
+      const dataLink = row.querySelector('a[href*="select="]');
+      const structureLink = [...row.querySelectorAll('a')].find((link) => link !== dataLink);
+      if (!dataLink || !structureLink) return;
+      const tableName = structureLink.textContent.trim();
+      if (!tableName) return;
+      const tableKey = new URL(dataLink.href, window.location.href).searchParams.get('select');
+      row.classList.add('xp-adminer-table-item');
+      row.classList.toggle('xp-adminer-table-current', tableKey === currentTable);
+      dataLink.classList.add('xp-adminer-table-data');
+      dataLink.textContent = tableName;
+      dataLink.title = `Ver registros de ${tableName}`;
+      structureLink.classList.add('xp-adminer-table-structure');
+      structureLink.textContent = '▤';
+      structureLink.title = `Ver estructura de ${tableName}`;
+      structureLink.setAttribute('aria-label', structureLink.title);
+    });
+
     const account = document.createElement('details');
     account.className = 'xp-adminer-account';
     const logout = foot.querySelector(':scope > form');
@@ -79,40 +99,51 @@
     accountButton.append(avatar, accountName, arrow);
     const accountMenu = document.createElement('div');
     accountMenu.className = 'xp-adminer-account-menu';
-    if (language) accountMenu.appendChild(language);
+    const profile = document.createElement('div');
+    profile.className = 'xp-adminer-account-profile';
+    const profileTitle = document.createElement('strong');
+    profileTitle.textContent = 'Cuenta de base de datos';
+    const profileName = document.createElement('span');
+    profileName.textContent = username || 'Adminer';
+    profile.append(profileTitle, profileName);
+    accountMenu.appendChild(profile);
     const themeField = document.createElement('label');
     themeField.className = 'xp-adminer-theme-field';
-    themeField.textContent = 'Apariencia';
-    const themeSelect = document.createElement('select');
-    for (const [value, text] of [['light', 'Claro'], ['dark', 'Oscuro'], ['system', 'Sistema']]) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = text;
-      themeSelect.appendChild(option);
-    }
+    const themeLabel = document.createElement('span');
+    themeLabel.textContent = '☾  Modo oscuro';
+    const themeSwitch = document.createElement('input');
+    themeSwitch.type = 'checkbox';
+    themeSwitch.className = 'kt-switch';
     let savedTheme = 'light';
     try { savedTheme = localStorage.getItem('kt-theme') || 'light'; } catch (_) { /* Storage can be disabled. */ }
-    themeSelect.value = ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'light';
+    let themeMode = ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'light';
     const applyTheme = () => {
-      const dark = themeSelect.value === 'dark' || (themeSelect.value === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      const dark = themeMode === 'dark' || (themeMode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('xp-adminer-dark', dark);
       document.documentElement.classList.toggle('dark', dark);
       document.documentElement.classList.toggle('light', !dark);
+      themeSwitch.checked = dark;
     };
-    themeSelect.addEventListener('change', () => {
-      try { localStorage.setItem('kt-theme', themeSelect.value); } catch (_) { /* Keep this page usable. */ }
+    themeSwitch.addEventListener('change', () => {
+      themeMode = themeSwitch.checked ? 'dark' : 'light';
+      try { localStorage.setItem('kt-theme', themeMode); } catch (_) { /* Keep this page usable. */ }
       applyTheme();
     });
     window.addEventListener('storage', (event) => {
       if (event.key === 'kt-theme') {
-        themeSelect.value = ['light', 'dark', 'system'].includes(event.newValue) ? event.newValue : 'light';
+        themeMode = ['light', 'dark', 'system'].includes(event.newValue) ? event.newValue : 'light';
         applyTheme();
       }
     });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-    themeField.appendChild(themeSelect);
+    themeField.append(themeLabel, themeSwitch);
     accountMenu.appendChild(themeField);
-    if (logout) accountMenu.appendChild(logout);
+    if (language) accountMenu.appendChild(language);
+    if (logout) {
+      const logoutButton = logout.querySelector('input[name="logout"]');
+      if (logoutButton && document.documentElement.lang === 'es') logoutButton.value = 'Salir';
+      accountMenu.appendChild(logout);
+    }
     account.append(accountButton, accountMenu);
 
     applyTheme();

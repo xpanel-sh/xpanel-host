@@ -200,7 +200,7 @@ body.xp-adminer-ready {
   --xp-sidebar-width: 268px;
   display: grid;
   grid-template-columns: var(--xp-sidebar-width) minmax(0, 1fr);
-  grid-template-rows: 64px minmax(0, 1fr);
+  grid-template-rows: 50px minmax(0, 1fr);
   grid-template-areas: "sidebar topbar" "sidebar content";
   width: 100%;
   min-width: 0;
@@ -213,9 +213,9 @@ body.xp-adminer-ready {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 5px;
   min-width: 0;
-  padding: 0 24px;
+  padding: 0 10px 0 0;
   border-bottom: 0;
   background: var(--xp-canvas);
 }
@@ -259,6 +259,7 @@ body.xp-adminer-ready .xp-adminer-quick-search #jump input[type="submit"] { disp
   flex: 1 1 auto;
   align-items: center;
   min-width: 0;
+  padding-inline-start: 18px;
   overflow: hidden;
   color: var(--xp-muted);
   font-size: 13px;
@@ -334,13 +335,13 @@ body.xp-adminer-ready #menu {
 body.xp-adminer-ready #menu h1 {
   display: flex;
   align-items: center;
-  min-height: 64px;
+  min-height: 50px;
   box-sizing: border-box;
   margin: 0;
   padding: 0 20px;
   background: transparent;
   border-color: var(--xp-border);
-  flex: 0 0 64px;
+  flex: 0 0 50px;
 }
 body.xp-adminer-ready #menu h1 .xp-adminer-brand { font-size: 20px; }
 body.xp-adminer-ready #menu p, body.xp-adminer-ready #menu #logins,
@@ -357,7 +358,35 @@ body.xp-adminer-ready #menu #tables {
 }
 body.xp-adminer-ready #menu #tables li,
 body.xp-adminer-ready #menu #tables li a { background: transparent; }
-body.xp-adminer-ready #menu #tables li a.active { background: var(--xp-accent-soft); }
+body.xp-adminer-ready #menu #tables li.xp-adminer-table-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 2px 0;
+  border-radius: 8px;
+}
+body.xp-adminer-ready #menu #tables li.xp-adminer-table-current { background: var(--xp-accent-soft); }
+body.xp-adminer-ready #menu #tables li.xp-adminer-table-item a { padding: 6px 8px; }
+body.xp-adminer-ready #menu #tables li.xp-adminer-table-item .xp-adminer-table-data {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+}
+body.xp-adminer-ready #menu #tables li.xp-adminer-table-current .xp-adminer-table-data {
+  color: var(--xp-accent-hover);
+  font-weight: 700;
+}
+body.xp-adminer-ready #menu #tables li.xp-adminer-table-item .xp-adminer-table-structure {
+  flex: 0 0 28px;
+  width: 28px;
+  padding: 5px 0;
+  color: var(--xp-muted);
+  text-align: center;
+}
+body.xp-adminer-ready #menu #tables li.xp-adminer-table-item .xp-adminer-table-structure:hover {
+  color: var(--xp-accent-hover);
+  background: var(--xp-accent-soft);
+}
 body.xp-adminer-ready #menu #tables li:hover,
 body.xp-adminer-ready #menu #tables li:focus-within { background: var(--xp-accent-soft); }
 body.xp-adminer-ready #menu #tables a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -377,7 +406,7 @@ body.xp-adminer-ready #content {
   min-width: 0;
   min-height: 0;
   height: auto;
-  margin: 14px 14px 14px 0 !important;
+  margin: 8px 14px 8px 0 !important;
   padding: 26px 28px 40px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -417,6 +446,7 @@ body.xp-adminer-ready #content .scrollable table thead th {
 }
 @media (min-width: 921px) {
   body.xp-adminer-ready.xp-adminer-collapsed { --xp-sidebar-width: 0px; }
+  body.xp-adminer-ready.xp-adminer-collapsed #xp-adminer-header { padding-inline-start: 10px; }
   body.xp-adminer-ready.xp-adminer-collapsed #menu { visibility: hidden; overflow: hidden; }
   body.xp-adminer-ready.xp-adminer-collapsed #content { margin-left: 14px !important; }
 }
@@ -463,40 +493,59 @@ body.xp-adminer-ready #content .scrollable table thead th {
   top: calc(100% + 8px);
   right: 0;
   width: min(300px, calc(100vw - 24px));
-  padding: 10px;
+  padding: 0 16px 16px;
   border: 1px solid var(--xp-border);
   border-radius: 12px;
   background: var(--xp-surface);
   box-shadow: 0 15px 35px rgb(24 28 39 / 13%);
 }
 .xp-adminer-account:not([open]) .xp-adminer-account-menu { display: none; }
+.xp-adminer-account-profile {
+  display: grid;
+  gap: 3px;
+  margin: 0 -16px 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--xp-border);
+}
+.xp-adminer-account-profile strong { color: var(--xp-text); font-size: 14px; }
+.xp-adminer-account-profile span { overflow-wrap: anywhere; color: var(--xp-muted); font-size: 12px; }
 body.xp-adminer-ready .xp-adminer-account-menu #lang {
   position: static !important;
   inset: auto !important;
-  padding: 8px;
+  padding: 8px 0 12px;
   border: 0;
 }
 .xp-adminer-account-menu #lang label { display: grid; gap: 6px; color: var(--xp-muted); font-size: 12px; }
 .xp-adminer-account-menu #lang select { width: 100%; }
+.xp-adminer-account-menu #lang input[type="submit"].hidden { display: none !important; }
 .xp-adminer-theme-field {
-  display: grid;
-  gap: 6px;
-  margin: 4px 8px 8px;
-  color: var(--xp-muted);
-  font-size: 12px;
-}
-.xp-adminer-theme-field select { width: 100%; }
-.xp-adminer-account-menu form + form { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--xp-border); }
-body.xp-adminer-ready .xp-adminer-account-menu .logout {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 4px 8px;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 0;
+  color: var(--xp-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.xp-adminer-theme-field .kt-switch { width: 42px; height: 24px; }
+.xp-adminer-account-menu > form:last-child { margin-top: 4px; }
+body.xp-adminer-ready .xp-adminer-account-menu .logout {
+  display: block;
+  padding: 0;
   background: transparent;
   box-shadow: none;
 }
-.xp-adminer-account-menu .logout > span { max-width: 100%; overflow-wrap: anywhere; }
+.xp-adminer-account-menu .logout > span,
+.xp-adminer-account-menu .logout > #donation { display: none; }
+body.xp-adminer-ready .xp-adminer-account-menu input[name="logout"] {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--xp-border);
+  background: var(--xp-surface);
+  color: var(--xp-text);
+}
 
 /* Login is a focused card; Adminer's form fields and validation remain native. */
 body.xp-adminer-ready.xp-adminer-login {
@@ -562,7 +611,7 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "topbar" "content";
   }
-  #xp-adminer-header { gap: 12px; padding: 0 14px; }
+  #xp-adminer-header { gap: 8px; padding: 0 10px; }
   .xp-adminer-section-label { display: none; }
   body.xp-adminer-ready #menu {
     position: fixed !important;
