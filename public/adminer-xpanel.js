@@ -50,7 +50,34 @@
 
     const quickSearch = document.createElement('div');
     quickSearch.className = 'xp-adminer-quick-search';
-    if (jump) quickSearch.appendChild(jump);
+    const searchInput = jump?.querySelector('input[type="search"]');
+    if (jump && searchInput) {
+      const searchButton = document.createElement('button');
+      searchButton.type = 'button';
+      searchButton.className = 'xp-adminer-search-toggle';
+      searchButton.setAttribute('aria-label', 'Buscar tablas o bases');
+      searchButton.setAttribute('aria-expanded', 'false');
+      searchButton.title = 'Buscar tablas o bases';
+      searchButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>';
+      const setSearchOpen = (open) => {
+        quickSearch.classList.toggle('xp-adminer-search-open', open);
+        searchButton.setAttribute('aria-expanded', String(open));
+        if (open) searchInput.focus();
+      };
+      searchButton.addEventListener('click', () => setSearchOpen(!quickSearch.classList.contains('xp-adminer-search-open')));
+      document.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          setSearchOpen(true);
+        } else if (event.key === 'Escape') {
+          setSearchOpen(false);
+        }
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (!quickSearch.contains(event.target) && !searchInput.value) setSearchOpen(false);
+      });
+      quickSearch.append(searchButton, jump);
+    }
 
     const sidebarTitle = menu.querySelector('h1');
     if (login || !sidebarTitle) {
@@ -58,6 +85,26 @@
     } else {
       sidebarTitle.replaceChildren(brand);
     }
+
+    const currentTable = ['select', 'edit', 'table', 'create', 'indexes', 'foreign', 'trigger', 'check', 'view']
+      .map((key) => new URLSearchParams(window.location.search).get(key)).find(Boolean);
+    menu.querySelectorAll('#tables > li').forEach((row) => {
+      const dataLink = row.querySelector('a[href*="select="]');
+      const structureLink = [...row.querySelectorAll('a')].find((link) => link !== dataLink);
+      if (!dataLink || !structureLink) return;
+      const tableName = structureLink.textContent.trim();
+      if (!tableName) return;
+      const tableKey = new URL(dataLink.href, window.location.href).searchParams.get('select');
+      row.classList.add('xp-adminer-table-item');
+      row.classList.toggle('xp-adminer-table-current', tableKey === currentTable);
+      dataLink.classList.add('xp-adminer-table-data');
+      dataLink.textContent = tableName;
+      dataLink.title = `Ver registros de ${tableName}`;
+      structureLink.classList.add('xp-adminer-table-structure');
+      structureLink.textContent = '▤';
+      structureLink.title = `Ver estructura de ${tableName}`;
+      structureLink.setAttribute('aria-label', structureLink.title);
+    });
 
     const account = document.createElement('details');
     account.className = 'xp-adminer-account';
@@ -67,57 +114,74 @@
     const accountButton = document.createElement('summary');
     accountButton.className = 'xp-adminer-account-button';
     accountButton.setAttribute('aria-label', 'Opciones de cuenta e idioma');
+    accountButton.title = 'Opciones de cuenta';
     const avatar = document.createElement('span');
     avatar.className = 'xp-adminer-account-avatar';
-    avatar.textContent = username ? username.charAt(0).toUpperCase() : 'A';
-    const accountName = document.createElement('span');
-    accountName.className = 'xp-adminer-account-name';
-    accountName.textContent = username || 'Opciones';
-    const arrow = document.createElement('span');
-    arrow.className = 'xp-adminer-account-arrow';
-    arrow.textContent = '⌄';
-    accountButton.append(avatar, accountName, arrow);
+    avatar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg>';
+    accountButton.appendChild(avatar);
     const accountMenu = document.createElement('div');
     accountMenu.className = 'xp-adminer-account-menu';
-    if (language) accountMenu.appendChild(language);
+    const profile = document.createElement('div');
+    profile.className = 'xp-adminer-account-profile';
+    const profileTitle = document.createElement('strong');
+    profileTitle.textContent = 'Cuenta de base de datos';
+    const profileName = document.createElement('span');
+    profileName.textContent = username || 'Adminer';
+    profile.append(profileTitle, profileName);
+    accountMenu.appendChild(profile);
     const themeField = document.createElement('label');
     themeField.className = 'xp-adminer-theme-field';
-    themeField.textContent = 'Apariencia';
-    const themeSelect = document.createElement('select');
-    for (const [value, text] of [['light', 'Claro'], ['dark', 'Oscuro'], ['system', 'Sistema']]) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = text;
-      themeSelect.appendChild(option);
-    }
+    const themeLabel = document.createElement('span');
+    themeLabel.className = 'xp-adminer-setting-label';
+    themeLabel.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.5 8.5 0 0 1 8.7 3.8 8.5 8.5 0 1 0 20.2 15.3Z"/></svg><span>Modo oscuro</span>';
+    const themeSwitch = document.createElement('input');
+    themeSwitch.type = 'checkbox';
+    themeSwitch.className = 'kt-switch';
     let savedTheme = 'light';
     try { savedTheme = localStorage.getItem('kt-theme') || 'light'; } catch (_) { /* Storage can be disabled. */ }
-    themeSelect.value = ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'light';
+    let themeMode = ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'light';
     const applyTheme = () => {
-      const dark = themeSelect.value === 'dark' || (themeSelect.value === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      const dark = themeMode === 'dark' || (themeMode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('xp-adminer-dark', dark);
       document.documentElement.classList.toggle('dark', dark);
       document.documentElement.classList.toggle('light', !dark);
+      themeSwitch.checked = dark;
     };
-    themeSelect.addEventListener('change', () => {
-      try { localStorage.setItem('kt-theme', themeSelect.value); } catch (_) { /* Keep this page usable. */ }
+    themeSwitch.addEventListener('change', () => {
+      themeMode = themeSwitch.checked ? 'dark' : 'light';
+      try { localStorage.setItem('kt-theme', themeMode); } catch (_) { /* Keep this page usable. */ }
       applyTheme();
     });
     window.addEventListener('storage', (event) => {
       if (event.key === 'kt-theme') {
-        themeSelect.value = ['light', 'dark', 'system'].includes(event.newValue) ? event.newValue : 'light';
+        themeMode = ['light', 'dark', 'system'].includes(event.newValue) ? event.newValue : 'light';
         applyTheme();
       }
     });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-    themeField.appendChild(themeSelect);
+    themeField.append(themeLabel, themeSwitch);
     accountMenu.appendChild(themeField);
-    if (logout) accountMenu.appendChild(logout);
+    if (language) {
+      const languageLabel = language.querySelector('#lang label');
+      const languageSelect = languageLabel?.querySelector('select');
+      if (languageLabel && languageSelect) {
+        const labelText = document.createElement('span');
+        labelText.className = 'xp-adminer-setting-label';
+        labelText.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span>Idioma</span>';
+        languageLabel.replaceChildren(labelText, languageSelect);
+      }
+      accountMenu.appendChild(language);
+    }
+    if (logout) {
+      const logoutButton = logout.querySelector('input[name="logout"]');
+      if (logoutButton && document.documentElement.lang === 'es') logoutButton.value = 'Salir';
+      accountMenu.appendChild(logout);
+    }
     account.append(accountButton, accountMenu);
 
     applyTheme();
 
-    header.append(location, quickSearch, toggle, account);
+    header.append(toggle, quickSearch, location, account);
 
     const scrim = document.createElement('button');
     scrim.type = 'button';
