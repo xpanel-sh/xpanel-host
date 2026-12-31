@@ -91,6 +91,31 @@ class DatabaseManagementTest extends TestCase
         $this->actingAs($this->user('owner'))->post(route('sites.databases.general.download', [$site, $database]))->assertNotFound();
     }
 
+    public function test_repeated_database_downloads_do_not_return_429(): void
+    {
+        $site = $this->site();
+        $database = SiteDatabase::create(['site_id' => $site->id, 'engine' => 'mariadb', 'name' => 'xp_repeat', 'username' => 'xp_user', 'status' => 'active']);
+        $file = tempnam(sys_get_temp_dir(), 'xpanel-db-export-');
+        file_put_contents($file, 'database dump');
+        $exports = Mockery::mock(DatabaseExportManager::class);
+        $exports->shouldReceive('create')->times(6)->andReturn([
+            'path' => $file, 'token' => str_repeat('b', 32), 'filename' => 'xp_repeat.sql.gz', 'mime' => 'application/gzip',
+        ]);
+        $exports->shouldReceive('remove')->times(6);
+        $this->app->instance(DatabaseExportManager::class, $exports);
+
+        try {
+            $this->actingAs($this->user('owner'));
+            for ($attempt = 0; $attempt < 6; $attempt++) {
+                $response = $this->post(route('sites.databases.general.download', [$site, $database]));
+                $response->assertOk()->assertDownload('xp_repeat.sql.gz');
+                $this->assertSame('database dump', $response->streamedContent());
+            }
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function test_database_creation_from_parent_can_select_a_subdomain_but_not_an_unrelated_site(): void
     {
         $parent = $this->site('family.example.com');
