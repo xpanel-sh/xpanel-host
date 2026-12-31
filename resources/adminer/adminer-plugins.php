@@ -7,7 +7,11 @@ final class XPanelSqliteLogin
 {
     public function css()
     {
-        return ['/adminer.css' => 'light'];
+        // The stylesheet belongs to XPanel, not the downloaded Adminer core.
+        // A content hash makes updated styling visible without clearing caches.
+        $stylesheet = __DIR__.'/../../public/adminer.css';
+
+        return ['/adminer.css?v='.substr(sha1_file($stylesheet), 0, 12) => 'light'];
     }
 
     public function login($login, $password)
