@@ -176,7 +176,15 @@ class SiteBackupManager
         }
 
         $path = $this->absolutePath($expected);
-        if (! is_file($path)) {
+        if (! is_file($path) && config('xpanel.apply_system_changes') && config('xpanel.management_mode') === 'standalone') {
+            // Older standalone helpers ignored XPANEL_BACKUP_ROOT from .env.
+            // Keep those completed packages downloadable after correcting the helper.
+            $legacyPath = base_path('backups').DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $expected);
+            if (is_file($legacyPath)) {
+                $path = $legacyPath;
+            }
+        }
+        if (! is_file($path) || is_link($path)) {
             throw new RuntimeException('El archivo del backup ya no está disponible.');
         }
 

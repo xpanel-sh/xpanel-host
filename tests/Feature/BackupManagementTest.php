@@ -12,6 +12,7 @@ use App\Services\ServerCommandRunner;
 use App\Services\SiteBackupManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class BackupManagementTest extends TestCase
@@ -53,6 +54,39 @@ class BackupManagementTest extends TestCase
         $this->assertStringContainsString('private', (string) $download->headers->get('cache-control'));
         $this->assertStringContainsString('no-store', (string) $download->headers->get('cache-control'));
         $this->assertDatabaseHas('activity_logs', ['site_id' => $site->id, 'event' => 'sites.backups.store']);
+    }
+
+    public function test_a_completed_backup_created_under_the_legacy_standalone_root_remains_downloadable(): void
+    {
+        $site = $this->site('legacy-'.strtolower(Str::random(10)).'.example.com');
+        $token = (string) Str::uuid();
+        $relativePath = $site->domain.'/'.$token.'/backup.tar.gz';
+        $directory = base_path('backups/'.$site->domain);
+        $legacyPath = $directory.'/'.$token.'/backup.tar.gz';
+        (new \Illuminate\Filesystem\Filesystem)->ensureDirectoryExists(dirname($legacyPath));
+        file_put_contents($legacyPath, 'test archive');
+
+        try {
+            $backup = SiteBackup::create([
+                'site_id' => $site->id,
+                'token' => $token,
+                'type' => 'manual',
+                'status' => 'completed',
+                'path' => $relativePath,
+                'size_bytes' => 12,
+                'database_count' => 0,
+                'completed_at' => now(),
+            ]);
+            config()->set('xpanel.apply_system_changes', true);
+            config()->set('xpanel.management_mode', 'standalone');
+            config()->set('xpanel.backup_root', storage_path('new-backup-root'));
+
+            $this->actingAs($this->user())->get(route('sites.backups.download', [$site, $backup]))
+                ->assertOk()
+                ->assertHeader('content-type', 'application/gzip');
+        } finally {
+            (new \Illuminate\Filesystem\Filesystem)->deleteDirectory($directory);
+        }
     }
 
     public function test_restore_replaces_files_and_keeps_a_pre_restore_safety_backup(): void

@@ -43,6 +43,7 @@ Versión de pruebas coordinada con VPS. Los hitos `alpha.1` y `alpha.2` inferior
 
 ### Corregido
 
+- Las copias de Host independiente usan la misma ruta configurada para el helper y el panel. Las copias creadas antes en la ruta antigua siguen disponibles para descargar, restaurar y eliminar.
 - Host independiente conecta `/dbgate/` al vhost activo `xpanel-host-panel.conf` y conserva el proxy al actualizar, regenerar la dirección del panel o reinstalar, evitando el 404 después de iniciar DbGate.
 - DbGate puede entrar en su directorio de trabajo aunque `storage` pertenezca al usuario del panel: la sincronización concede solo permiso de paso al usuario del hosting y verifica la escritura antes de iniciar systemd. Corrige `200/CHDIR` en Host independiente y administrado sin abrir el resto de los datos.
 - iKode selecciona el contenido de la carpeta indicada sin incluir la raíz protegida del dominio. El menú contextual muestra creación dentro de carpetas y limita pegar a carpetas o espacios vacíos. La Papelera permite seleccionar, restaurar o eliminar varios elementos, con refrescar junto a Volver. La descompresión muestra la etapa y el tiempo transcurrido mientras el servidor procesa el archivo.

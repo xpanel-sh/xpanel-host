@@ -16,7 +16,8 @@ ACCOUNT_USER="${CONFIGURED_ACCOUNT_USER:-}"
 ACCOUNT_HOME="${CONFIGURED_ACCOUNT_HOME:-${ACCOUNT_USER:+/home/$ACCOUNT_USER}}"
 MAIL_ROOT="${XPANEL_MAIL_ROOT:-$(grep '^XPANEL_MAIL_ROOT=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '\"' || true)}"
 MAIL_ROOT="${MAIL_ROOT:-${ACCOUNT_HOME:+$ACCOUNT_HOME/mail}}"
-BACKUP_ROOT="${XPANEL_BACKUP_ROOT:-$STATE_ROOT/backups}"
+BACKUP_ROOT="${XPANEL_BACKUP_ROOT:-$(grep '^XPANEL_BACKUP_ROOT=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '\"' || true)}"
+BACKUP_ROOT="${BACKUP_ROOT:-$STATE_ROOT/backups}"
 CUSTOM_FPM_POOL_DIR="${XPANEL_FPM_POOL_DIR:-}"
 CUSTOM_FPM_CONFIG="${XPANEL_FPM_CONFIG:-}"
 CUSTOM_FPM_SERVICE="${XPANEL_FPM_SERVICE:-}"
@@ -3214,12 +3215,15 @@ backup_restore() {
   valid_backup_token "$token" || fail "Invalid restore token."
   valid_site_identity "$site_user" || fail "Invalid restore site user."
   local package="$BACKUP_ROOT/$domain/$token/backup.tar.gz"
+  if [[ ! -f "$package" && "$BACKUP_ROOT" != "$STATE_ROOT/backups" ]]; then
+    package="$STATE_ROOT/backups/$domain/$token/backup.tar.gz"
+  fi
   [[ -f "$package" && ! -L "$package" ]] || fail "Backup package not found."
   archive_is_safe "$package" || fail "Backup package contains unsafe paths."
   read_backup_databases
 
   local temporary staging
-  temporary="$(mktemp -d "$BACKUP_ROOT/$domain/.restore-$token.XXXXXX")"
+  temporary="$(mktemp -d "$(dirname "$(dirname "$package")")/.restore-$token.XXXXXX")"
   staging="$(mktemp -d "$(dirname "$document_root")/.xpanel-restore.XXXXXX")"
   trap 'rm -rf -- "$temporary" "$staging"' RETURN
   tar --no-same-owner -C "$temporary" -xzf "$package"
@@ -3283,6 +3287,11 @@ backup_delete() {
   local target="$BACKUP_ROOT/$domain/$token"
   [[ "$target" == "$BACKUP_ROOT/$domain/"* ]] || fail "Invalid backup deletion target."
   rm -rf -- "$target"
+  if [[ "$BACKUP_ROOT" != "$STATE_ROOT/backups" ]]; then
+    local legacy_target="$STATE_ROOT/backups/$domain/$token"
+    [[ "$legacy_target" == "$STATE_ROOT/backups/$domain/"* ]] || fail "Invalid legacy backup deletion target."
+    rm -rf -- "$legacy_target"
+  fi
 }
 
 case "$ACTION" in
