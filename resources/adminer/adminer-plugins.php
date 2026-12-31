@@ -14,6 +14,14 @@ final class XPanelSqliteLogin
         return ['/adminer.css?v='.substr(sha1_file($stylesheet), 0, 12) => 'light'];
     }
 
+    public function head($dark = null)
+    {
+        $script = __DIR__.'/../../public/adminer-xpanel.js';
+        echo \Adminer\script_src('/adminer-xpanel.js?v='.substr(sha1_file($script), 0, 12), true);
+
+        return null;
+    }
+
     public function login($login, $password)
     {
         if (\Adminer\DRIVER === 'sqlite') {

@@ -30,7 +30,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   outline-offset: 2px;
 }
 
-/* Leave Adminer's menu positioning and mobile toggle intact. */
+/* Keep Adminer's navigation links and forms; the layout is applied below. */
 #menu {
   box-sizing: border-box;
   background: var(--xp-surface);
@@ -81,7 +81,7 @@ h1, h2, h3 { color: var(--xp-text); letter-spacing: -.025em; }
 #breadcrumb a { font-weight: 600; }
 
 /* Entry fields only: checkboxes, radios and Adminer icon buttons keep their behavior. */
-input[type="text"], input[type="password"], input[type="email"], input[type="number"],
+input:not([type]), input[type="text"], input[type="password"], input[type="email"], input[type="number"],
 input[type="search"], input[type="url"], input[type="date"], input[type="time"],
 select, textarea {
   box-sizing: border-box;
@@ -97,7 +97,7 @@ select, textarea {
 }
 textarea { min-height: 90px; line-height: 1.5; }
 input::placeholder, textarea::placeholder { color: #98a2b3; }
-input[type="text"]:hover, input[type="password"]:hover, input[type="search"]:hover,
+input:not([type]):hover, input[type="text"]:hover, input[type="password"]:hover, input[type="search"]:hover,
 select:hover, textarea:hover { border-color: #aeb9ca; }
 input:disabled, select:disabled, textarea:disabled, button:disabled { opacity: .58; cursor: not-allowed; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--xp-accent); }
@@ -180,10 +180,356 @@ legend { color: var(--xp-text); font-weight: 650; padding: 0 6px; }
   #breadcrumb { overflow-wrap: anywhere; }
   fieldset { padding: 12px; }
   th, td { padding: 7px 9px; }
-  input[type="text"], input[type="password"], input[type="email"], input[type="number"],
+  input:not([type]), input[type="text"], input[type="password"], input[type="email"], input[type="number"],
   input[type="search"], input[type="url"], select, textarea { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   input[type="submit"], input[type="button"], button { transition: none; }
+}
+
+/* Adminer's nodes are moved by adminer-xpanel.js; its forms and links are kept. */
+html.xp-adminer-ready { height: 100%; overflow: hidden; }
+body.xp-adminer-ready {
+  --xp-sidebar-width: 268px;
+  display: grid;
+  grid-template-columns: var(--xp-sidebar-width) minmax(0, 1fr);
+  grid-template-rows: 64px minmax(0, 1fr);
+  grid-template-areas: "topbar topbar" "sidebar content";
+  width: 100%;
+  min-width: 0;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+}
+#xp-adminer-header {
+  grid-area: topbar;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--xp-border);
+  background: var(--xp-canvas);
+}
+.xp-adminer-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: var(--xp-text);
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -.04em;
+  text-decoration: none;
+}
+.xp-adminer-brand:hover { color: var(--xp-text); text-decoration: none; }
+.xp-adminer-brand-mark { color: var(--xp-accent); }
+.xp-adminer-section-label {
+  flex: 0 0 auto;
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--xp-border-strong);
+  color: var(--xp-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.xp-adminer-location {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--xp-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+body.xp-adminer-ready #breadcrumb {
+  position: static !important;
+  inset: auto !important;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.xp-adminer-ready #breadcrumb a { color: #47546a; }
+.xp-adminer-account { flex: 0 0 auto; margin-inline-start: auto; }
+.xp-adminer-account form, .xp-adminer-account p { margin: 0; }
+body.xp-adminer-ready .xp-adminer-account .logout {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  white-space: nowrap;
+}
+.xp-adminer-account .logout > span { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.xp-adminer-menu-toggle, .xp-adminer-scrim { display: none; }
+
+body.xp-adminer-ready #menu {
+  grid-area: sidebar;
+  display: block !important;
+  position: relative !important;
+  inset: auto !important;
+  z-index: 10;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 10px 0 22px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 0;
+  border-inline-end: 1px solid var(--xp-border);
+  box-shadow: none;
+  scrollbar-width: thin;
+}
+body.xp-adminer-ready #menu h1 {
+  margin: 0;
+  padding: 14px 18px 16px;
+  background: transparent;
+  border-color: var(--xp-border);
+}
+body.xp-adminer-ready #menu p, body.xp-adminer-ready #menu #logins,
+body.xp-adminer-ready #menu #tables { padding: 12px 16px; border-color: var(--xp-border); }
+body.xp-adminer-ready #menu #tables { min-width: 0; overflow: hidden; }
+body.xp-adminer-ready #menu #tables a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.xp-adminer-ready #lang {
+  position: static !important;
+  inset: auto !important;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--xp-border);
+}
+body.xp-adminer-ready #lang select { max-width: 100%; }
+body.xp-adminer-ready #foot { display: none !important; }
+body.xp-adminer-ready #menuopen { display: none !important; }
+body.xp-adminer-ready #content {
+  grid-area: content;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 14px 14px 14px 0 !important;
+  padding: 26px 28px 40px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--xp-border);
+  border-radius: 16px;
+  background: var(--xp-surface);
+  scrollbar-width: thin;
+}
+body.xp-adminer-ready #content > h2 {
+  margin: 0 0 22px !important;
+  padding: 0 0 17px;
+  border-bottom: 1px solid var(--xp-border);
+  background: transparent;
+  color: var(--xp-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+body.xp-adminer-ready #content table { margin-inline-end: 0; }
+
+/* Account controls stay together instead of occupying the sidebar and page edge. */
+.xp-adminer-account { position: relative; flex: 0 0 auto; margin-inline-start: auto; }
+.xp-adminer-account-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 270px;
+  padding: 5px 9px 5px 5px;
+  border: 1px solid var(--xp-border);
+  border-radius: 10px;
+  background: var(--xp-surface);
+  color: var(--xp-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.xp-adminer-account-button::-webkit-details-marker { display: none; }
+.xp-adminer-account-button:hover, .xp-adminer-account[open] .xp-adminer-account-button {
+  border-color: #cbd8ff;
+  background: var(--xp-accent-soft);
+}
+.xp-adminer-account-button:focus-visible { outline: 2px solid var(--xp-accent); outline-offset: 2px; }
+.xp-adminer-account-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--xp-accent-soft);
+  color: var(--xp-accent-hover);
+  font-weight: 750;
+}
+.xp-adminer-account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-adminer-account-arrow { flex: 0 0 auto; color: var(--xp-muted); font-size: 17px; line-height: 1; }
+.xp-adminer-account-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(300px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid var(--xp-border);
+  border-radius: 12px;
+  background: var(--xp-surface);
+  box-shadow: 0 15px 35px rgb(24 28 39 / 13%);
+}
+.xp-adminer-account:not([open]) .xp-adminer-account-menu { display: none; }
+body.xp-adminer-ready .xp-adminer-account-menu #lang {
+  position: static !important;
+  inset: auto !important;
+  padding: 8px;
+  border: 0;
+}
+.xp-adminer-account-menu #lang label { display: grid; gap: 6px; color: var(--xp-muted); font-size: 12px; }
+.xp-adminer-account-menu #lang select { width: 100%; }
+.xp-adminer-account-menu form + form { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--xp-border); }
+body.xp-adminer-ready .xp-adminer-account-menu .logout {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 8px;
+  background: transparent;
+  box-shadow: none;
+}
+.xp-adminer-account-menu .logout > span { max-width: 100%; overflow-wrap: anywhere; }
+
+/* Login is a focused card; Adminer's form fields and validation remain native. */
+body.xp-adminer-ready.xp-adminer-login {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "topbar" "content";
+}
+body.xp-adminer-ready.xp-adminer-login #menu { display: none !important; }
+body.xp-adminer-ready.xp-adminer-login #content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 14px !important;
+  padding: 28px;
+  border: 0;
+  background: var(--xp-canvas);
+}
+body.xp-adminer-ready.xp-adminer-login #content > h2 {
+  box-sizing: border-box;
+  width: min(100%, 480px);
+  margin: 0 0 16px !important;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 24px;
+  text-align: center;
+}
+body.xp-adminer-ready.xp-adminer-login #content > .xp-adminer-login-hint {
+  width: min(100%, 480px);
+  margin: 0 0 18px;
+  color: var(--xp-muted);
+  text-align: center;
+}
+body.xp-adminer-ready .xp-adminer-login-form {
+  box-sizing: border-box;
+  width: min(100%, 480px);
+  padding: 28px;
+  border: 1px solid var(--xp-border);
+  border-radius: 16px;
+  background: var(--xp-surface);
+  box-shadow: var(--xp-shadow);
+}
+body.xp-adminer-ready .xp-adminer-login-form table.layout {
+  width: 100%;
+  margin: 0 0 16px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 14px;
+}
+body.xp-adminer-ready .xp-adminer-login-form table.layout th,
+body.xp-adminer-ready .xp-adminer-login-form table.layout td {
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+}
+body.xp-adminer-ready .xp-adminer-login-form table.layout th { width: 36%; font-size: 13px; text-align: start; }
+body.xp-adminer-ready .xp-adminer-login-form table.layout input,
+body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; }
+
+@media (max-width: 920px) {
+  body.xp-adminer-ready {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "topbar" "content";
+  }
+  #xp-adminer-header { gap: 12px; padding: 0 14px; }
+  .xp-adminer-section-label { display: none; }
+  .xp-adminer-menu-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+    background: var(--xp-surface);
+    color: var(--xp-text);
+    border-color: var(--xp-border);
+    box-shadow: none;
+  }
+  .xp-adminer-menu-toggle:hover { background: var(--xp-accent-soft); color: var(--xp-accent-hover); }
+  body.xp-adminer-ready #menu {
+    position: fixed !important;
+    top: 64px !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: min(310px, 86vw);
+    max-height: calc(100dvh - 64px);
+    transform: translateX(-105%);
+    transition: transform .2s ease;
+    box-shadow: 10px 0 25px rgb(24 28 39 / 12%);
+  }
+  body.xp-adminer-menu-open #menu { transform: translateX(0); }
+  body.xp-adminer-ready .xp-adminer-scrim {
+    position: fixed;
+    inset: 64px 0 0;
+    z-index: 9;
+    width: 100%;
+    height: calc(100dvh - 64px);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgb(24 28 39 / 40%);
+  }
+  body.xp-adminer-menu-open .xp-adminer-scrim { display: block; }
+  body.xp-adminer-ready #content { margin: 8px !important; padding: 18px; }
+  body.xp-adminer-ready.xp-adminer-login #content { margin: 8px !important; }
+}
+
+@media (max-width: 640px) {
+  .xp-adminer-location { display: none; }
+  body.xp-adminer-login .xp-adminer-menu-toggle { display: none; }
+  .xp-adminer-account-name { max-width: 90px; }
+  #xp-adminer-header { gap: 10px; }
+  body.xp-adminer-ready #content { padding: 14px; }
+  body.xp-adminer-ready .xp-adminer-login-form { padding: 18px; }
+  body.xp-adminer-ready .xp-adminer-login-form table.layout tr,
+  body.xp-adminer-ready .xp-adminer-login-form table.layout th,
+  body.xp-adminer-ready .xp-adminer-login-form table.layout td { display: block; width: 100%; box-sizing: border-box; }
+  body.xp-adminer-ready .xp-adminer-login-form table.layout th { padding-bottom: 2px; }
+  body.xp-adminer-ready .xp-adminer-login-form table.layout td { padding-top: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.xp-adminer-ready #menu { transition: none; }
 }

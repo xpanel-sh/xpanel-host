@@ -8,6 +8,7 @@ Los cambios importantes de XPanel Host se documentarán aquí. El formato sigue 
 - La descarga ya no devuelve 429 tras varios intentos seguidos; mantiene la sesión, el permiso de gestión y la comprobación de pertenencia de la base.
 - Adminer reemplaza DbGate: se instala con Host, se abre desde la sesión autenticada del panel y ofrece un CSS propio. SQLite solo admite archivos registrados fuera de la carpeta pública.
 - El CSS independiente de Adminer adopta la apariencia de XPanel en navegación, formularios y tablas, sin modificar el archivo descargado del proveedor.
+- Adminer organiza la navegación en una barra superior fija, un menú lateral y un contenido con desplazamiento propio; reúne idioma y salida en el menú de cuenta, compacta el encabezado de la base y centra el formulario de acceso.
 - La actualización retira el servicio y proxy antiguos de DbGate sin borrar bases de datos.
 - Codex pasa a ser una extensión opcional de iKode: Host deja de instalar su CLI durante la instalación o actualización y ofrece instalarlo desde Ajustes de Codex cuando se usa.
 
