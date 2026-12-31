@@ -15,6 +15,21 @@
   --xp-shadow: 0 4px 20px rgb(24 28 39 / 5%);
 }
 
+:root.xp-adminer-dark {
+  color-scheme: dark;
+  --xp-accent: #7797ff;
+  --xp-accent-hover: #a4b8ff;
+  --xp-accent-soft: #29395d;
+  --xp-canvas: #141a26;
+  --xp-surface: #1d2635;
+  --xp-text: #edf2fb;
+  --xp-muted: #a4b0c3;
+  --xp-border: #344153;
+  --xp-border-strong: #4a5870;
+  --xp-danger: #ff929b;
+  --xp-shadow: 0 4px 20px rgb(0 0 0 / 18%);
+}
+
 html { background: var(--xp-canvas); }
 body {
   background: var(--xp-canvas);
@@ -195,7 +210,7 @@ body.xp-adminer-ready {
   display: grid;
   grid-template-columns: var(--xp-sidebar-width) minmax(0, 1fr);
   grid-template-rows: 64px minmax(0, 1fr);
-  grid-template-areas: "topbar topbar" "sidebar content";
+  grid-template-areas: "sidebar topbar" "sidebar content";
   width: 100%;
   min-width: 0;
   height: 100dvh;
@@ -213,6 +228,21 @@ body.xp-adminer-ready {
   border-bottom: 1px solid var(--xp-border);
   background: var(--xp-canvas);
 }
+.xp-adminer-quick-search { flex: 0 0 auto; min-width: 0; }
+.xp-adminer-quick-search:empty { display: none; }
+body.xp-adminer-ready .xp-adminer-quick-search #jump {
+  position: static !important;
+  display: block;
+  width: 220px;
+  margin: 0;
+  padding: 0;
+}
+body.xp-adminer-ready .xp-adminer-quick-search #jump input[type="search"] {
+  width: 100%;
+  min-height: 34px;
+  font-size: 12px;
+}
+body.xp-adminer-ready .xp-adminer-quick-search #jump input[type="submit"] { display: none !important; }
 .xp-adminer-brand {
   display: inline-flex;
   flex: 0 0 auto;
@@ -258,6 +288,20 @@ body.xp-adminer-ready #breadcrumb {
   text-overflow: ellipsis;
 }
 body.xp-adminer-ready #breadcrumb a { color: #47546a; }
+.xp-adminer-menu-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0 !important;
+  border: 1px solid var(--xp-border) !important;
+  background: var(--xp-surface) !important;
+  color: var(--xp-text) !important;
+  box-shadow: none !important;
+}
+.xp-adminer-menu-toggle:hover { color: var(--xp-accent-hover) !important; }
 .xp-adminer-account { flex: 0 0 auto; margin-inline-start: auto; }
 .xp-adminer-account form, .xp-adminer-account p { margin: 0; }
 body.xp-adminer-ready .xp-adminer-account .logout {
@@ -272,7 +316,7 @@ body.xp-adminer-ready .xp-adminer-account .logout {
   white-space: nowrap;
 }
 .xp-adminer-account .logout > span { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
-.xp-adminer-menu-toggle, .xp-adminer-scrim { display: none; }
+.xp-adminer-scrim { display: none; }
 
 body.xp-adminer-ready #menu {
   grid-area: sidebar;
@@ -286,20 +330,26 @@ body.xp-adminer-ready #menu {
   height: auto;
   max-height: none;
   margin: 0;
-  padding: 10px 0 22px;
+  padding: 0 0 22px;
   overflow-x: hidden;
   overflow-y: auto;
   border: 0;
   border-inline-end: 1px solid var(--xp-border);
+  background: var(--xp-canvas);
   box-shadow: none;
   scrollbar-width: thin;
 }
 body.xp-adminer-ready #menu h1 {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  box-sizing: border-box;
   margin: 0;
-  padding: 14px 18px 16px;
+  padding: 0 20px;
   background: transparent;
   border-color: var(--xp-border);
 }
+body.xp-adminer-ready #menu h1 .xp-adminer-brand { font-size: 20px; }
 body.xp-adminer-ready #menu p, body.xp-adminer-ready #menu #logins,
 body.xp-adminer-ready #menu #tables { padding: 12px 16px; border-color: var(--xp-border); }
 body.xp-adminer-ready #menu #tables { min-width: 0; overflow: hidden; }
@@ -322,7 +372,8 @@ body.xp-adminer-ready #content {
   height: auto;
   margin: 14px 14px 14px 0 !important;
   padding: 26px 28px 40px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--xp-border);
   border-radius: 16px;
@@ -338,7 +389,30 @@ body.xp-adminer-ready #content > h2 {
   font-size: 18px;
   font-weight: 700;
 }
+body.xp-adminer-ready #content > h2.xp-adminer-redundant-title { display: none; }
 body.xp-adminer-ready #content table { margin-inline-end: 0; }
+body.xp-adminer-ready #content > form { max-width: 100%; min-width: 0; }
+body.xp-adminer-ready #content .scrollable {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(66dvh, 760px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+body.xp-adminer-ready #content .scrollable table { max-width: none; }
+body.xp-adminer-ready #content .scrollable table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--xp-accent-soft);
+}
+@media (min-width: 921px) {
+  body.xp-adminer-ready.xp-adminer-collapsed { --xp-sidebar-width: 0px; }
+  body.xp-adminer-ready.xp-adminer-collapsed #menu { visibility: hidden; overflow: hidden; }
+  body.xp-adminer-ready.xp-adminer-collapsed #content { margin-left: 14px !important; }
+}
 
 /* Account controls stay together instead of occupying the sidebar and page edge. */
 .xp-adminer-account { position: relative; flex: 0 0 auto; margin-inline-start: auto; }
@@ -397,6 +471,14 @@ body.xp-adminer-ready .xp-adminer-account-menu #lang {
 }
 .xp-adminer-account-menu #lang label { display: grid; gap: 6px; color: var(--xp-muted); font-size: 12px; }
 .xp-adminer-account-menu #lang select { width: 100%; }
+.xp-adminer-theme-field {
+  display: grid;
+  gap: 6px;
+  margin: 4px 8px 8px;
+  color: var(--xp-muted);
+  font-size: 12px;
+}
+.xp-adminer-theme-field select { width: 100%; }
 .xp-adminer-account-menu form + form { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--xp-border); }
 body.xp-adminer-ready .xp-adminer-account-menu .logout {
   display: flex;
@@ -475,26 +557,13 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
   }
   #xp-adminer-header { gap: 12px; padding: 0 14px; }
   .xp-adminer-section-label { display: none; }
-  .xp-adminer-menu-toggle {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    padding: 0;
-    background: var(--xp-surface);
-    color: var(--xp-text);
-    border-color: var(--xp-border);
-    box-shadow: none;
-  }
-  .xp-adminer-menu-toggle:hover { background: var(--xp-accent-soft); color: var(--xp-accent-hover); }
   body.xp-adminer-ready #menu {
     position: fixed !important;
-    top: 64px !important;
+    top: 0 !important;
     bottom: 0 !important;
     left: 0 !important;
     width: min(310px, 86vw);
-    max-height: calc(100dvh - 64px);
+    max-height: 100dvh;
     transform: translateX(-105%);
     transition: transform .2s ease;
     box-shadow: 10px 0 25px rgb(24 28 39 / 12%);
@@ -502,10 +571,10 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
   body.xp-adminer-menu-open #menu { transform: translateX(0); }
   body.xp-adminer-ready .xp-adminer-scrim {
     position: fixed;
-    inset: 64px 0 0;
+    inset: 0;
     z-index: 9;
     width: 100%;
-    height: calc(100dvh - 64px);
+    height: 100dvh;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -529,6 +598,22 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
   body.xp-adminer-ready .xp-adminer-login-form table.layout th { padding-bottom: 2px; }
   body.xp-adminer-ready .xp-adminer-login-form table.layout td { padding-top: 2px; }
 }
+
+/* Adminer follows XPanel's kt-theme setting without modifying Adminer core. */
+:root.xp-adminer-dark a { color: #a9bbff; }
+:root.xp-adminer-dark a:hover { color: #c2cfff; }
+:root.xp-adminer-dark #menu a,
+:root.xp-adminer-dark body.xp-adminer-ready #breadcrumb a { color: #c6d2e7; }
+:root.xp-adminer-dark #menu a:hover,
+:root.xp-adminer-dark #menu a.active { color: #b8c9ff; }
+:root.xp-adminer-dark label,
+:root.xp-adminer-dark .xp-adminer-account-button { color: var(--xp-text); }
+:root.xp-adminer-dark th { background: #263248; color: #c6d2e7; }
+:root.xp-adminer-dark tbody tr:hover > td,
+:root.xp-adminer-dark tbody tr:nth-child(even):hover > td { background: #26344b; }
+:root.xp-adminer-dark tbody tr:nth-child(even) > td { background: #202c3d; }
+:root.xp-adminer-dark .message { background: #1d3a2a; color: #bce9c6; }
+:root.xp-adminer-dark .error { background: #432932; color: #ffd1d5; }
 
 @media (prefers-reduced-motion: reduce) {
   body.xp-adminer-ready #menu { transition: none; }

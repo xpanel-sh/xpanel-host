@@ -9,6 +9,8 @@
     const header = document.createElement('header');
     header.id = 'xp-adminer-header';
 
+    const login = content.querySelector('input[name="auth[username]"]')?.closest('form');
+
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'xp-adminer-menu-toggle';
@@ -28,17 +30,33 @@
     name.textContent = 'Panel';
     brand.append(mark, name);
 
-    const label = document.createElement('span');
-    label.className = 'xp-adminer-section-label';
-    label.textContent = 'Bases de datos';
-
     const location = document.createElement('div');
     location.className = 'xp-adminer-location';
     const breadcrumb = document.getElementById('breadcrumb');
+    const jump = breadcrumb?.querySelector('#jump');
+    if (jump) {
+      jump.querySelector('input[type="search"]')?.setAttribute('placeholder', 'Buscar tablas o bases (Ctrl+K)');
+      jump.querySelector('input[type="search"]')?.setAttribute('aria-label', 'Buscar tablas o bases de datos');
+    }
     if (breadcrumb) {
       location.appendChild(breadcrumb);
+      const heading = content.querySelector(':scope > h2');
+      if (heading && breadcrumb.textContent.includes(heading.textContent.trim())) {
+        heading.classList.add('xp-adminer-redundant-title');
+      }
     } else {
       location.textContent = 'Administrador de bases de datos';
+    }
+
+    const quickSearch = document.createElement('div');
+    quickSearch.className = 'xp-adminer-quick-search';
+    if (jump) quickSearch.appendChild(jump);
+
+    const sidebarTitle = menu.querySelector('h1');
+    if (login || !sidebarTitle) {
+      header.prepend(brand);
+    } else {
+      sidebarTitle.replaceChildren(brand);
     }
 
     const account = document.createElement('details');
@@ -62,26 +80,75 @@
     const accountMenu = document.createElement('div');
     accountMenu.className = 'xp-adminer-account-menu';
     if (language) accountMenu.appendChild(language);
+    const themeField = document.createElement('label');
+    themeField.className = 'xp-adminer-theme-field';
+    themeField.textContent = 'Apariencia';
+    const themeSelect = document.createElement('select');
+    for (const [value, text] of [['light', 'Claro'], ['dark', 'Oscuro'], ['system', 'Sistema']]) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = text;
+      themeSelect.appendChild(option);
+    }
+    let savedTheme = 'light';
+    try { savedTheme = localStorage.getItem('kt-theme') || 'light'; } catch (_) { /* Storage can be disabled. */ }
+    themeSelect.value = ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'light';
+    const applyTheme = () => {
+      const dark = themeSelect.value === 'dark' || (themeSelect.value === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('xp-adminer-dark', dark);
+    };
+    themeSelect.addEventListener('change', () => {
+      try { localStorage.setItem('kt-theme', themeSelect.value); } catch (_) { /* Keep this page usable. */ }
+      applyTheme();
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'kt-theme') {
+        themeSelect.value = ['light', 'dark', 'system'].includes(event.newValue) ? event.newValue : 'light';
+        applyTheme();
+      }
+    });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+    themeField.appendChild(themeSelect);
+    accountMenu.appendChild(themeField);
     if (logout) accountMenu.appendChild(logout);
     account.append(accountButton, accountMenu);
 
-    header.append(toggle, brand, label, location, account);
+    applyTheme();
+
+    header.append(location, quickSearch, toggle, account);
 
     const scrim = document.createElement('button');
     scrim.type = 'button';
     scrim.className = 'xp-adminer-scrim';
     scrim.setAttribute('aria-label', 'Cerrar menú');
 
+    const desktop = matchMedia('(min-width: 921px)');
+    const updateToggle = () => {
+      const open = desktop.matches
+        ? !document.body.classList.contains('xp-adminer-collapsed')
+        : document.body.classList.contains('xp-adminer-menu-open');
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Contraer menú lateral' : 'Expandir menú lateral');
+      toggle.title = open ? 'Contraer menú lateral' : 'Expandir menú lateral';
+    };
+    try {
+      if (localStorage.getItem('xpanel-adminer-sidebar') === 'collapsed') document.body.classList.add('xp-adminer-collapsed');
+    } catch (_) { /* Storage can be disabled. */ }
     const closeMenu = () => {
       document.body.classList.remove('xp-adminer-menu-open');
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.setAttribute('aria-label', 'Abrir menú');
+      updateToggle();
     };
     toggle.addEventListener('click', () => {
-      const open = document.body.classList.toggle('xp-adminer-menu-open');
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+      if (desktop.matches) {
+        const collapsed = document.body.classList.toggle('xp-adminer-collapsed');
+        try { localStorage.setItem('xpanel-adminer-sidebar', collapsed ? 'collapsed' : 'expanded'); } catch (_) { /* Keep the toggle usable. */ }
+      } else {
+        document.body.classList.toggle('xp-adminer-menu-open');
+      }
+      updateToggle();
     });
+    desktop.addEventListener('change', () => { closeMenu(); updateToggle(); });
+    updateToggle();
     scrim.addEventListener('click', closeMenu);
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
@@ -93,7 +160,6 @@
       if (!account.contains(event.target)) account.open = false;
     });
 
-    const login = content.querySelector('input[name="auth[username]"]')?.closest('form');
     if (login) {
       login.classList.add('xp-adminer-login-form');
       document.body.classList.add('xp-adminer-login');
