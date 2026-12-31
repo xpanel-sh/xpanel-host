@@ -329,6 +329,7 @@ Route::middleware('setup.complete')->group(function () {
             Route::post('/sites/{site}/database/sqlite', [SqliteDatabaseController::class, 'store'])->name('sites.databases.sqlite.store');
             Route::delete('/sites/{site}/database/sqlite/{sqliteDatabase}', [SqliteDatabaseController::class, 'destroy'])->name('sites.databases.sqlite.destroy');
             Route::post('/sites/{site}/database/databases/{siteDatabase}/password', [DatabaseController::class, 'password'])->name('sites.databases.general.password');
+            Route::post('/sites/{site}/database/databases/{siteDatabase}/download', [DatabaseController::class, 'download'])->middleware('throttle:5,1')->name('sites.databases.general.download');
             Route::delete('/sites/{site}/database/databases/{siteDatabase}', [DatabaseController::class, 'destroy'])->name('sites.databases.general.destroy');
             Route::post('/sites/{site}/domains/subdomains', [SubdomainController::class, 'store'])->name('sites.subdomains.store');
             Route::put('/sites/{site}/domains/{subdomainLabel}', [SubdomainController::class, 'update'])

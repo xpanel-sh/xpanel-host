@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Site;
 use App\Models\SiteDatabase;
 use App\Services\DatabaseProvisioner;
+use App\Services\DatabaseExportManager;
 use App\Services\DatabaseNamePrefix;
 use App\Services\DatabaseEngineManager;
 use App\Services\HostingPlanQuota;
@@ -13,6 +14,7 @@ use App\Services\RemoteMysqlProvisioner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DatabaseController extends Controller
 {
@@ -87,6 +89,45 @@ class DatabaseController extends Controller
         }
 
         return back()->with('status', "Contrasena de {$siteDatabase->username} actualizada.");
+    }
+
+    public function download(Site $site, SiteDatabase $siteDatabase, DatabaseExportManager $exports, HostingDatabaseScope $scope): StreamedResponse|RedirectResponse
+    {
+        abort_if($site->parent_site_id !== null, 404);
+        abort_unless($scope->contains($site, $siteDatabase->site), 404);
+        set_time_limit(0);
+
+        try {
+            $export = $exports->create($siteDatabase);
+        } catch (\Throwable $exception) {
+            return back()->withErrors(['server' => $exception->getMessage()]);
+        }
+
+        $response = response()->streamDownload(function () use ($export, $exports): void {
+            try {
+                $stream = fopen($export['path'], 'rb');
+                if ($stream === false) {
+                    throw new \RuntimeException('No se pudo leer la exportación.');
+                }
+                try {
+                    while (! feof($stream)) {
+                        echo fread($stream, 1024 * 1024);
+                        flush();
+                    }
+                } finally {
+                    fclose($stream);
+                }
+            } finally {
+                try {
+                    $exports->remove($export['token']);
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            }
+        }, $export['filename'], ['Content-Type' => $export['mime'], 'Cache-Control' => 'private, no-store, max-age=0']);
+        $response->headers->set('Content-Length', (string) filesize($export['path']));
+
+        return $response;
     }
 
     public function destroy(

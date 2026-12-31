@@ -2112,6 +2112,57 @@ SQL
   fi
 }
 
+database_export() (
+  [[ $# -eq 5 ]] || fail "Invalid database export arguments."
+  local engine="$2" database="$3" username="$4" token="$5" extension="" temporary="" final=""
+  [[ "$engine" == mariadb || "$engine" == postgresql || "$engine" == mongodb ]] || fail "Invalid database engine."
+  valid_identifier "$database" || fail "Invalid database name."
+  [[ "$username" =~ ^[a-z0-9_]{1,32}$ ]] || fail "Invalid database username."
+  [[ "$token" =~ ^[a-f0-9]{32}$ ]] || fail "Invalid export token."
+  [[ "$BACKUP_ROOT" == /* && ! -L "$BACKUP_ROOT" ]] || fail "Invalid backup storage."
+  install -d -o root -g "$SITE_GROUP" -m 0750 "$BACKUP_ROOT"
+  [[ "$(stat -c %u "$BACKUP_ROOT")" == 0 && ! -L "$BACKUP_ROOT/exports" ]] || fail "Invalid export storage."
+  install -d -o root -g "$SITE_GROUP" -m 0750 "$BACKUP_ROOT/exports"
+  [[ "$(stat -c %u "$BACKUP_ROOT/exports")" == 0 ]] || fail "Invalid export storage owner."
+  find "$BACKUP_ROOT/exports" -maxdepth 1 -type f -mmin +60 -name '[a-f0-9]*' -delete
+
+  case "$engine" in
+    mariadb) extension=sql.gz ;;
+    postgresql) extension=dump ;;
+    mongodb) extension=archive.gz ;;
+  esac
+  final="$BACKUP_ROOT/exports/$token.$extension"
+  [[ ! -e "$final" && ! -L "$final" ]] || fail "Export token already exists."
+  temporary="$(mktemp "$BACKUP_ROOT/exports/.export-$token.XXXXXX")"
+  trap 'rm -f -- "$temporary"' EXIT
+  case "$engine" in
+    mariadb)
+      mariadb-dump --protocol=socket --single-transaction --quick --skip-lock-tables --routines --events --triggers --hex-blob --databases "$database" | gzip -9 > "$temporary"
+      ;;
+    postgresql)
+      runuser -u postgres -- pg_dump --format=custom --blobs --create "$database" > "$temporary"
+      ;;
+    mongodb)
+      mongodump --quiet --host 127.0.0.1 --username xpanel_system --password "$(mongo_admin_password)" --authenticationDatabase admin --db "$database" --archive="$temporary" --gzip
+      ;;
+  esac
+  [[ -s "$temporary" ]] || fail "The database export is empty."
+  chown "root:$SITE_GROUP" "$temporary"
+  chmod 0640 "$temporary"
+  mv -T -- "$temporary" "$final"
+  trap - EXIT
+)
+
+database_export_remove() {
+  [[ $# -eq 2 && "$2" =~ ^[a-f0-9]{32}$ ]] || fail "Invalid export token."
+  [[ -d "$BACKUP_ROOT/exports" && ! -L "$BACKUP_ROOT/exports" && "$(stat -c %u "$BACKUP_ROOT/exports")" == 0 ]] || fail "Invalid export storage."
+  local extension
+  for extension in sql.gz dump archive.gz; do
+    [[ ! -L "$BACKUP_ROOT/exports/$2.$extension" ]] || fail "Invalid export file."
+    rm -f -- "$BACKUP_ROOT/exports/$2.$extension"
+  done
+}
+
 database_engine_status() {
   local engine="$2" installed=false version=""
   case "$engine" in
@@ -3201,6 +3252,8 @@ case "$ACTION" in
     [[ "${XPANEL_MANAGEMENT_MODE:-}" != vps-instance ]] || fail "Database engines are installed from XPanel VPS."
     bash "$ROOT/scripts/xpanel-database-engine-install.sh" status ;;
   database-create|database-password|database-remove) database_action "$@" ;;
+  database-export) database_export "$@" ;;
+  database-export-remove) database_export_remove "$@" ;;
   database-remote-create|database-remote-remove) database_remote_action "$@" ;;
   database-remote-sync) database_remote_sync ;;
   access-sync) access_sync "$@" ;;

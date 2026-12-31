@@ -7,6 +7,7 @@ use App\Models\Site;
 use App\Models\SiteDatabase;
 use App\Models\User;
 use App\Services\DatabaseEngineManager;
+use App\Services\DatabaseExportManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -55,6 +56,39 @@ class DatabaseManagementTest extends TestCase
             ->assertOk()->assertSee('xp_child')->assertSee($child->domain);
         $this->actingAs($user)->get(route('sites.databases.general', $child))
             ->assertRedirect(route('sites.databases.general', $parent));
+    }
+
+    public function test_download_streams_the_complete_export_for_a_hosting_database(): void
+    {
+        $site = $this->site();
+        $database = SiteDatabase::create(['site_id' => $site->id, 'engine' => 'mariadb', 'name' => 'xp_full', 'username' => 'xp_user', 'status' => 'active']);
+        $file = tempnam(sys_get_temp_dir(), 'xpanel-db-export-');
+        file_put_contents($file, 'complete database dump');
+        $exports = Mockery::mock(DatabaseExportManager::class);
+        $exports->shouldReceive('create')->once()->withArgs(fn (SiteDatabase $selected) => $selected->id === $database->id)
+            ->andReturn(['path' => $file, 'token' => str_repeat('a', 32), 'filename' => 'xp_full.sql.gz', 'mime' => 'application/gzip']);
+        $exports->shouldReceive('remove')->once()->with(str_repeat('a', 32));
+        $this->app->instance(DatabaseExportManager::class, $exports);
+
+        try {
+            $response = $this->actingAs($this->user('owner'))->post(route('sites.databases.general.download', [$site, $database]));
+            $response->assertOk()->assertDownload('xp_full.sql.gz');
+            $this->assertSame('complete database dump', $response->streamedContent());
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_download_rejects_a_database_from_another_hosting(): void
+    {
+        $site = $this->site();
+        $other = $this->site('unrelated.example.com');
+        $database = SiteDatabase::create(['site_id' => $other->id, 'engine' => 'mariadb', 'name' => 'xp_other', 'username' => 'xp_user', 'status' => 'active']);
+        $exports = Mockery::mock(DatabaseExportManager::class);
+        $exports->shouldNotReceive('create');
+        $this->app->instance(DatabaseExportManager::class, $exports);
+
+        $this->actingAs($this->user('owner'))->post(route('sites.databases.general.download', [$site, $database]))->assertNotFound();
     }
 
     public function test_database_creation_from_parent_can_select_a_subdomain_but_not_an_unrelated_site(): void
