@@ -96,6 +96,8 @@
     const applyTheme = () => {
       const dark = themeSelect.value === 'dark' || (themeSelect.value === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.classList.toggle('xp-adminer-dark', dark);
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.classList.toggle('light', !dark);
     };
     themeSelect.addEventListener('change', () => {
       try { localStorage.setItem('kt-theme', themeSelect.value); } catch (_) { /* Keep this page usable. */ }

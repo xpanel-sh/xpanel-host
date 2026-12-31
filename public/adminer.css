@@ -1,32 +1,23 @@
 /* XPanel skin for Adminer. Keep this separate from the downloaded Adminer PHP. */
+@import url('/assets/css/styles.css') layer(xpanel);
 :root {
   color-scheme: light;
-  --xp-accent: #527cf6;
-  --xp-accent-hover: #3f68df;
-  --xp-accent-soft: #eef3ff;
-  --xp-canvas: #f5f6fa;
-  --xp-surface: #fff;
-  --xp-text: #181c27;
-  --xp-muted: #687386;
-  --xp-border: #e5e8ef;
-  --xp-border-strong: #d3d9e5;
-  --xp-danger: #c83d4b;
+  --xp-accent: var(--primary);
+  --xp-accent-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
+  --xp-accent-soft: color-mix(in oklab, var(--primary) 12%, var(--background));
+  --xp-canvas: var(--muted);
+  --xp-surface: var(--background);
+  --xp-text: var(--foreground);
+  --xp-muted: var(--muted-foreground);
+  --xp-border: var(--border);
+  --xp-border-strong: var(--input);
+  --xp-danger: var(--destructive);
   --xp-radius: 12px;
   --xp-shadow: 0 4px 20px rgb(24 28 39 / 5%);
 }
 
 :root.xp-adminer-dark {
   color-scheme: dark;
-  --xp-accent: #7797ff;
-  --xp-accent-hover: #a4b8ff;
-  --xp-accent-soft: #29395d;
-  --xp-canvas: #141a26;
-  --xp-surface: #1d2635;
-  --xp-text: #edf2fb;
-  --xp-muted: #a4b0c3;
-  --xp-border: #344153;
-  --xp-border-strong: #4a5870;
-  --xp-danger: #ff929b;
   --xp-shadow: 0 4px 20px rgb(0 0 0 / 18%);
 }
 
@@ -37,9 +28,9 @@ body {
   font: 14px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-::selection { background: #cbd9ff; color: var(--xp-text); }
-a { color: #4169d9; text-decoration-color: transparent; text-underline-offset: 3px; }
-a:hover { color: #3158c4; text-decoration-color: currentColor; }
+::selection { background: var(--xp-accent-soft); color: var(--xp-text); }
+a { color: var(--xp-accent); text-decoration-color: transparent; text-underline-offset: 3px; }
+a:hover { color: var(--xp-accent-hover); text-decoration-color: currentColor; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--xp-accent);
   outline-offset: 2px;
@@ -59,10 +50,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-weight: 700;
   letter-spacing: -.035em;
 }
-#menu h1 { border-bottom: 1px solid var(--xp-border); padding-bottom: 16px; }
+#menu h1 { border-bottom: 0; padding-bottom: 16px; }
 #menu h1 a:hover { color: var(--xp-accent); }
-#menu p, #menu form, #menu #tables { border-color: var(--xp-border); }
-#menu a { color: #465166; border-radius: 8px; }
+#menu p, #menu form, #menu #tables { border-color: transparent; }
+#menu a { color: var(--xp-text); border-radius: 8px; }
 #menu a:hover, #menu a:focus-visible {
   color: var(--xp-accent-hover);
   background: var(--xp-accent-soft);
@@ -111,12 +102,12 @@ select, textarea {
   font: inherit;
 }
 textarea { min-height: 90px; line-height: 1.5; }
-input::placeholder, textarea::placeholder { color: #98a2b3; }
+input::placeholder, textarea::placeholder { color: var(--xp-muted); }
 input:not([type]):hover, input[type="text"]:hover, input[type="password"]:hover, input[type="search"]:hover,
-select:hover, textarea:hover { border-color: #aeb9ca; }
+select:hover, textarea:hover { border-color: var(--xp-muted); }
 input:disabled, select:disabled, textarea:disabled, button:disabled { opacity: .58; cursor: not-allowed; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--xp-accent); }
-label { color: #344054; }
+label { color: var(--xp-text); }
 
 input[type="submit"], input[type="button"], button:not(.icon) {
   box-sizing: border-box;
@@ -125,7 +116,7 @@ input[type="submit"], input[type="button"], button:not(.icon) {
   border: 1px solid var(--xp-accent);
   border-radius: 8px;
   background: var(--xp-accent);
-  color: #fff;
+  color: var(--primary-foreground);
   font: 600 13px/1.4 Inter, ui-sans-serif, system-ui, sans-serif;
   cursor: pointer;
   transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
@@ -133,19 +124,19 @@ input[type="submit"], input[type="button"], button:not(.icon) {
 input[type="submit"]:hover, input[type="button"]:hover, button:not(.icon):hover {
   background: var(--xp-accent-hover);
   border-color: var(--xp-accent-hover);
-  color: #fff;
+  color: var(--primary-foreground);
   box-shadow: 0 3px 10px rgb(82 124 246 / 18%);
 }
 input[type="submit"]:active, input[type="button"]:active, button:not(.icon):active { box-shadow: none; }
 input[name="logout"], #logout {
   background: var(--xp-surface);
-  color: #465166;
+  color: var(--xp-text);
   border-color: var(--xp-border-strong);
 }
 input[name="logout"]:hover, #logout:hover {
   background: var(--xp-accent-soft);
   color: var(--xp-accent-hover);
-  border-color: #ccd9ff;
+  border-color: var(--xp-accent);
 }
 
 /* Native table layout preserves sorting, bulk actions and wide result sets. */
@@ -159,15 +150,15 @@ table {
 }
 th, td { border-color: var(--xp-border); padding: 9px 12px; vertical-align: middle; }
 th {
-  background: #fafbfe;
-  color: #596579;
+  background: var(--accent);
+  color: var(--xp-text);
   font-size: 12px;
   font-weight: 650;
   letter-spacing: .015em;
 }
-tbody tr:hover > td { background: #f8faff; }
-tbody tr:nth-child(even) > td { background-color: #fcfdff; }
-tbody tr:nth-child(even):hover > td { background-color: #f8faff; }
+tbody tr:hover > td { background: var(--xp-accent-soft); }
+tbody tr:nth-child(even) > td { background-color: var(--xp-canvas); }
+tbody tr:nth-child(even):hover > td { background-color: var(--xp-accent-soft); }
 td a { font-weight: 550; }
 td code, pre, .jush { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
 pre { max-width: 100%; overflow-x: auto; border-radius: 8px; }
@@ -181,8 +172,8 @@ fieldset, .message, .error {
 }
 fieldset { padding: 18px; }
 legend { color: var(--xp-text); font-weight: 650; padding: 0 6px; }
-.message { border-color: #bce9c6; background: #f1fbf3; color: #236a38; }
-.error { border-color: #fac7ce; background: #fff4f5; color: var(--xp-danger); }
+.message { border-color: var(--color-green-200); background: var(--color-green-50); color: var(--color-green-800); }
+.error { border-color: var(--color-red-100); background: var(--color-red-50); color: var(--xp-danger); }
 .links { line-height: 2; }
 .links a { border-radius: 6px; padding: 3px 6px; }
 .links a:hover { background: var(--xp-accent-soft); text-decoration: none; }
@@ -225,7 +216,7 @@ body.xp-adminer-ready {
   gap: 18px;
   min-width: 0;
   padding: 0 24px;
-  border-bottom: 1px solid var(--xp-border);
+  border-bottom: 0;
   background: var(--xp-canvas);
 }
 .xp-adminer-quick-search { flex: 0 0 auto; min-width: 0; }
@@ -287,7 +278,7 @@ body.xp-adminer-ready #breadcrumb {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-body.xp-adminer-ready #breadcrumb a { color: #47546a; }
+body.xp-adminer-ready #breadcrumb a { color: var(--xp-text); }
 .xp-adminer-menu-toggle {
   display: inline-flex;
   flex: 0 0 auto;
@@ -320,7 +311,8 @@ body.xp-adminer-ready .xp-adminer-account .logout {
 
 body.xp-adminer-ready #menu {
   grid-area: sidebar;
-  display: block !important;
+  display: flex !important;
+  flex-direction: column;
   position: relative !important;
   inset: auto !important;
   z-index: 10;
@@ -332,9 +324,9 @@ body.xp-adminer-ready #menu {
   margin: 0;
   padding: 0 0 22px;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: hidden;
   border: 0;
-  border-inline-end: 1px solid var(--xp-border);
+  border-inline-end: 0;
   background: var(--xp-canvas);
   box-shadow: none;
   scrollbar-width: thin;
@@ -348,11 +340,26 @@ body.xp-adminer-ready #menu h1 {
   padding: 0 20px;
   background: transparent;
   border-color: var(--xp-border);
+  flex: 0 0 64px;
 }
 body.xp-adminer-ready #menu h1 .xp-adminer-brand { font-size: 20px; }
 body.xp-adminer-ready #menu p, body.xp-adminer-ready #menu #logins,
-body.xp-adminer-ready #menu #tables { padding: 12px 16px; border-color: var(--xp-border); }
-body.xp-adminer-ready #menu #tables { min-width: 0; overflow: hidden; }
+body.xp-adminer-ready #menu #tables { padding: 12px 16px; border-color: transparent; }
+body.xp-adminer-ready #menu > form,
+body.xp-adminer-ready #menu > p { flex: 0 0 auto; }
+body.xp-adminer-ready #menu #tables {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+body.xp-adminer-ready #menu #tables li,
+body.xp-adminer-ready #menu #tables li a { background: transparent; }
+body.xp-adminer-ready #menu #tables li a.active { background: var(--xp-accent-soft); }
+body.xp-adminer-ready #menu #tables li:hover,
+body.xp-adminer-ready #menu #tables li:focus-within { background: var(--xp-accent-soft); }
 body.xp-adminer-ready #menu #tables a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.xp-adminer-ready #lang {
   position: static !important;
@@ -433,7 +440,7 @@ body.xp-adminer-ready #content .scrollable table thead th {
 }
 .xp-adminer-account-button::-webkit-details-marker { display: none; }
 .xp-adminer-account-button:hover, .xp-adminer-account[open] .xp-adminer-account-button {
-  border-color: #cbd8ff;
+  border-color: var(--xp-accent);
   background: var(--xp-accent-soft);
 }
 .xp-adminer-account-button:focus-visible { outline: 2px solid var(--xp-accent); outline-offset: 2px; }
@@ -600,20 +607,20 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
 }
 
 /* Adminer follows XPanel's kt-theme setting without modifying Adminer core. */
-:root.xp-adminer-dark a { color: #a9bbff; }
-:root.xp-adminer-dark a:hover { color: #c2cfff; }
+:root.xp-adminer-dark a { color: var(--xp-accent-hover); }
+:root.xp-adminer-dark a:hover { color: var(--xp-accent); }
 :root.xp-adminer-dark #menu a,
-:root.xp-adminer-dark body.xp-adminer-ready #breadcrumb a { color: #c6d2e7; }
+:root.xp-adminer-dark body.xp-adminer-ready #breadcrumb a { color: var(--xp-text); }
 :root.xp-adminer-dark #menu a:hover,
-:root.xp-adminer-dark #menu a.active { color: #b8c9ff; }
+:root.xp-adminer-dark #menu a.active { color: var(--xp-accent-hover); }
 :root.xp-adminer-dark label,
 :root.xp-adminer-dark .xp-adminer-account-button { color: var(--xp-text); }
-:root.xp-adminer-dark th { background: #263248; color: #c6d2e7; }
+:root.xp-adminer-dark th { background: var(--accent); color: var(--xp-text); }
 :root.xp-adminer-dark tbody tr:hover > td,
-:root.xp-adminer-dark tbody tr:nth-child(even):hover > td { background: #26344b; }
-:root.xp-adminer-dark tbody tr:nth-child(even) > td { background: #202c3d; }
-:root.xp-adminer-dark .message { background: #1d3a2a; color: #bce9c6; }
-:root.xp-adminer-dark .error { background: #432932; color: #ffd1d5; }
+:root.xp-adminer-dark tbody tr:nth-child(even):hover > td { background: var(--xp-accent-soft); }
+:root.xp-adminer-dark tbody tr:nth-child(even) > td { background: var(--xp-canvas); }
+:root.xp-adminer-dark .message { background: var(--color-green-950); color: var(--color-green-200); }
+:root.xp-adminer-dark .error { background: var(--color-red-950); color: var(--color-red-100); }
 
 @media (prefers-reduced-motion: reduce) {
   body.xp-adminer-ready #menu { transition: none; }
