@@ -24,12 +24,12 @@
     @endif
 
     <section class="kt-card"><div class="kt-card-header"><h2 class="kt-card-title">Archivos SQLite detectados</h2></div><div class="kt-card-content grid gap-4 p-5">
-      <p class="text-sm text-secondary-foreground">SQLite funciona tanto con PHP como con Node.js. XPanel detecta archivos existentes en el proyecto; no requiere instalar un servidor ni copiar rutas de la terminal a DbGate.</p>
+      <p class="text-sm text-secondary-foreground">SQLite funciona tanto con PHP como con Node.js. XPanel detecta archivos existentes en el proyecto; no requiere instalar un servidor ni copiar rutas de la terminal a Adminer.</p>
       @if (auth()->user()->hasPermission(\App\Support\Permissions::SITES_MANAGE))
         <form method="post" action="{{ route('sites.databases.sqlite.store', $site) }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
           @csrf
           <div class="w-full sm:max-w-xl"><label class="kt-form-label" for="sqlite_file">Archivo y sitio</label><select id="sqlite_file" class="kt-select" name="file" required><option value="">Selecciona un archivo detectado</option>@foreach($sqliteFiles as $memberId => $files)@foreach($files as $file)<option value="{{ $memberId }}|{{ $file }}" @selected(old('file') === $memberId.'|'.$file)>{{ $sites->firstWhere('id', $memberId)->domain }} · {{ $file }}</option>@endforeach @endforeach</select></div>
-          <button class="kt-btn kt-btn-primary" type="submit" @disabled(collect($sqliteFiles)->flatten()->isEmpty())>Conectar a DbGate</button>
+          <button class="kt-btn kt-btn-primary" type="submit" @disabled(collect($sqliteFiles)->flatten()->isEmpty())>Registrar SQLite</button>
         </form>
       @endif
       <p class="text-xs text-secondary-foreground">Si no aparece, comprueba que el archivo exista en el proyecto. En sitios PHP o estáticos configura una carpeta pública separada, por ejemplo <code>public</code>; Node.js se publica mediante su proceso. SQLite consume espacio y una base del límite del plan.</p>
@@ -38,9 +38,9 @@
           @foreach ($sqliteDatabases as $sqliteDatabase)
             <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"><div><span class="kt-badge kt-badge-outline">SQLite</span> <span class="ms-2">{{ $sqliteDatabase->site->domain }}</span> · <code>{{ $sqliteDatabase->relative_path }}</code></div>
               <div class="flex items-center gap-2">
-                <a class="kt-btn kt-btn-sm kt-btn-primary" href="{{ route('sites.database-manager', $site) }}">Sincronizar con DbGate</a>
+                @if (auth()->user()->hasPermission(\App\Support\Permissions::SITES_MANAGE))<a class="kt-btn kt-btn-sm kt-btn-primary" href="{{ route('sites.database-manager', $site) }}">Abrir en Adminer</a>@endif
                 @if (auth()->user()->hasPermission(\App\Support\Permissions::SITES_MANAGE))
-                  <form method="post" action="{{ route('sites.databases.sqlite.destroy', [$site, $sqliteDatabase]) }}">@csrf @method('DELETE')<button class="kt-btn kt-btn-sm kt-btn-outline" type="submit" onclick="return confirm('¿Retirar la conexión de DbGate? El archivo no se eliminará.')">Desconectar</button></form>
+                  <form method="post" action="{{ route('sites.databases.sqlite.destroy', [$site, $sqliteDatabase]) }}">@csrf @method('DELETE')<button class="kt-btn kt-btn-sm kt-btn-outline" type="submit" onclick="return confirm('¿Retirar el registro SQLite? El archivo no se eliminará.')">Desconectar</button></form>
                 @endif
               </div>
             </div>

@@ -24,20 +24,6 @@ class DatabaseEngineManagerTest extends TestCase
         }
     }
 
-    public function test_it_can_disable_dbgate_on_a_standalone_host(): void
-    {
-        config()->set('xpanel.apply_system_changes', true);
-        config()->set('xpanel.management_mode', 'standalone');
-        config()->set('xpanel.site_helper', '/opt/xpanel-host/scripts/xpanel-site-helper.sh');
-        $runner = Mockery::mock(ServerCommandRunner::class);
-        $runner->shouldReceive('run')->once()->with([
-            'sudo', '-n', '/opt/xpanel-host/scripts/xpanel-site-helper.sh', 'dbgate-set-enabled', 'false',
-        ], null, 120)->andReturn('DbGate disabled.');
-
-        (new DatabaseEngineManager($runner))->setDbGateEnabled(false);
-        $this->addToAssertionCount(1);
-    }
-
     public function test_standalone_installation_starts_in_background(): void
     {
         config()->set('xpanel.apply_system_changes', true);

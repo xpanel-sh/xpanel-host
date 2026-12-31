@@ -253,7 +253,8 @@ chown root:"$site_group" "$ROOT/scripts/xpanel-site-helper.sh"
 chmod 0750 "$ROOT/scripts/xpanel-site-helper.sh"
 chown root:root "$ROOT/scripts/xpanel-codex-worker.sh"
 chmod 0755 "$ROOT/scripts/xpanel-codex-worker.sh"
-bash "$ROOT/scripts/install-dbgate.sh"
+bash "$ROOT/scripts/install-adminer.sh"
+bash "$ROOT/scripts/remove-legacy-dbgate.sh"
 bash "$ROOT/scripts/remove-legacy-phpmyadmin.sh"
 
 if [[ "$UPDATE_MODE" == "update" && -n "$current_revision" && "$installed_revision" == "${current_revision:0:12}" ]]; then
@@ -437,12 +438,6 @@ if [[ "$UPDATE_MODE" == "repair" || ! -f /etc/php/$(php -r 'echo PHP_MAJOR_VERSI
   || changed_matches '^scripts/configure-panel-uploads\.sh$'; then
   bash "$ROOT/scripts/configure-panel-uploads.sh"
 fi
-if [[ -f "$ROOT/storage/app/dbgate/runtime.env" && ! -e /etc/xpanel-host/dbgate.disabled ]] \
-  && { [[ "$UPDATE_MODE" == "repair" ]] || changed_matches '^(scripts/xpanel-site-helper\.sh|install\.sh)$' \
-       || ! grep -qF 'include /etc/nginx/snippets/xpanel-dbgate.conf;' /etc/nginx/sites-available/xpanel-host-panel.conf; }; then
-  bash "$ROOT/scripts/xpanel-site-helper.sh" dbgate-sync
-fi
-
 sudo -u "$site_user" php "$ROOT/artisan" optimize
 if [[ "$maintenance_enabled" == "true" ]]; then
   sudo -u "$site_user" php "$ROOT/artisan" up

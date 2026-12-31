@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Role;
 use App\Models\Site;
 use App\Models\User;
-use App\Services\DbGateManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -39,7 +38,7 @@ class SqliteDatabaseManagementTest extends TestCase
         return $file;
     }
 
-    public function test_existing_laravel_database_is_registered_for_dbgate_and_disconnect_keeps_file(): void
+    public function test_existing_laravel_database_is_registered_for_adminer_and_disconnect_keeps_file(): void
     {
         $site = $this->site('sqlite-app.example.com');
         $file = $this->sqliteFile($site);
@@ -51,17 +50,13 @@ class SqliteDatabaseManagementTest extends TestCase
         $database = $site->sqliteDatabases()->firstOrFail();
         $this->assertSame('database/database.sqlite', $database->relative_path);
 
-        app(DbGateManager::class)->synchronize();
-        $environment = File::get(storage_path('app/dbgate/runtime.env'));
-        $this->assertStringContainsString('FILE_sqlite'.$database->id.'='.str_replace('\\', '/', $file), $environment);
-        $this->assertStringContainsString('ENGINE_sqlite'.$database->id.'=sqlite@dbgate-plugin-sqlite', $environment);
+        $this->actingAs($user)->get(route('sites.database-manager', $site))
+            ->assertOk()->assertSee('Adminer')->assertSee('database/database.sqlite');
 
         $this->actingAs($user)->delete(route('sites.databases.sqlite.destroy', [$site, $database]))
             ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertFileExists($file);
         $this->assertDatabaseCount('site_sqlite_databases', 0);
-        app(DbGateManager::class)->synchronize();
-        $this->assertStringNotContainsString('FILE_sqlite'.$database->id.'=', File::get(storage_path('app/dbgate/runtime.env')));
     }
 
     public function test_rejects_missing_public_root_and_foreign_site_files(): void
@@ -134,9 +129,7 @@ class SqliteDatabaseManagementTest extends TestCase
 
         $this->assertSame($child->id, $parent->subdomains()->firstOrFail()->sqliteDatabases()->firstOrFail()->site_id);
         $this->actingAs($user)->get(route('sites.databases.general', $parent))
-            ->assertOk()->assertSee('Sincronizar con DbGate')->assertSee('Desconectar');
-        app(DbGateManager::class)->synchronize();
-        $this->assertStringContainsString('='.str_replace('\\', '/', $file), File::get(storage_path('app/dbgate/runtime.env')));
+            ->assertOk()->assertSee('Abrir en Adminer')->assertSee('Desconectar');
     }
 
     public function test_parent_hosting_cannot_register_an_unrelated_site_file(): void

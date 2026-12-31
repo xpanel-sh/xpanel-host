@@ -628,7 +628,7 @@ site_root_migrate() {
 
 panel_access_apply() {
   local mode="$2" value="$3" port="${4:-80}"
-  local panel_host panel_listen panel_url php_version terminal_nginx_block="" dbgate_nginx_block=""
+  local panel_host panel_listen panel_url php_version terminal_nginx_block=""
   php_version="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
   [[ -S "/run/php/php$php_version-fpm.sock" ]] || fail "PHP-FPM socket is not available."
 
@@ -669,10 +669,6 @@ NGINX
 )"
   fi
 
-  if [[ -f /etc/nginx/snippets/xpanel-dbgate.conf && ! -L /etc/nginx/snippets/xpanel-dbgate.conf ]]; then
-    dbgate_nginx_block='    include /etc/nginx/snippets/xpanel-dbgate.conf;'
-  fi
-
   local target="/etc/nginx/sites-available/xpanel-host-panel.conf"
   local temporary backup=""
   temporary="$(mktemp /etc/nginx/sites-available/.xpanel-host-panel.XXXXXX)"
@@ -686,7 +682,6 @@ server {
     server_name $panel_host;
     root $ROOT/public;
     index index.php;
-$dbgate_nginx_block
 
     location / { try_files \$uri \$uri/ /index.php?\$query_string; }
     location ~ \.php\$ {
@@ -2117,16 +2112,6 @@ SQL
   fi
 }
 
-dbgate_executable() {
-  local candidate
-  for candidate in /usr/local/bin/dbgate-serve /usr/bin/dbgate-serve; do
-    [[ -x "$candidate" ]] || continue
-    printf '%s\n' "$candidate"
-    return 0
-  done
-  return 1
-}
-
 database_engine_status() {
   local engine="$2" installed=false version=""
   case "$engine" in
@@ -2136,22 +2121,15 @@ database_engine_status() {
       if command -v psql >/dev/null 2>&1 && systemctl is-active --quiet postgresql; then installed=true; version="$(psql --version | awk '{print $3}')"; fi ;;
     mongodb)
       if command -v mongosh >/dev/null 2>&1 && systemctl is-active --quiet mongod; then installed=true; version="$(mongosh --version | head -n1)"; fi ;;
-    dbgate)
-      if dbgate_executable >/dev/null; then
-        local executable prefix
+    adminer)
+      if [[ -f "$ROOT/resources/adminer/adminer.php" && ! -L "$ROOT/resources/adminer/adminer.php" ]]; then
         installed=true
-        executable="$(dbgate_executable)"
-        prefix="$(dirname "$(dirname "$executable")")"
-        version="$(npm list --global --prefix "$prefix" dbgate-serve --depth=0 2>/dev/null | sed -nE 's/.*dbgate-serve@([^ ]+).*/\1/p' | head -n1 || true)"
+        version="$(cat "$ROOT/resources/adminer/version" 2>/dev/null || true)"
       fi ;;
     *) fail "Unsupported database engine." ;;
   esac
   printf 'installed=%s\n' "$installed"
-  if [[ "$engine" == dbgate && -e /etc/xpanel-host/dbgate.disabled ]]; then
-    printf 'enabled=false\n'
-  else
-    printf 'enabled=true\n'
-  fi
+  printf 'enabled=true\n'
   printf 'version=%s\n' "$version"
 }
 
@@ -2175,7 +2153,7 @@ database_engine_install() {
       curl -fsSL https://pgp.mongodb.com/server-8.0.asc | gpg --batch --yes -o /usr/share/keyrings/mongodb-server-8.0.gpg --dearmor
       printf 'deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu %s/mongodb-org/8.0 multiverse\n' "$VERSION_CODENAME" > /etc/apt/sources.list.d/mongodb-org-8.0.list
       apt-get update -y
-      apt-get install -y mongodb-org
+      apt-get install -y mongodb-org php-mongodb
       systemctl enable --now mongod
       install -d -o root -g root -m 0700 /etc/xpanel-host
       if [[ ! -f "$MONGO_ADMIN_SECRET" ]]; then
@@ -2196,146 +2174,12 @@ database_engine_install() {
       systemctl restart mongod
       mongo_admin_eval --eval 'db.runCommand({ping:1}).ok' | grep -qx '1' || fail "MongoDB management authentication failed."
       ;;
-    dbgate)
-      command -v npm >/dev/null 2>&1 || { apt-get update -y; apt-get install -y nodejs npm; }
-      (umask 022; npm_config_umask=022 npm install --global --prefix /usr/local --omit=dev dbgate-serve@latest)
-      bash "$ROOT/scripts/install-dbgate.sh"
+    adminer)
+      bash "$ROOT/scripts/install-adminer.sh" "$ROOT"
       ;;
     *) fail "Unsupported database engine." ;;
   esac
   database_engine_status database-engine-status "$engine"
-}
-
-dbgate_sync() {
-  [[ ! -e /etc/xpanel-host/dbgate.disabled ]] || fail "DbGate is disabled by the server administrator."
-  dbgate_executable >/dev/null || fail "DbGate is not installed."
-  local source="$STATE_ROOT/storage/app/dbgate/runtime.env" port="${XPANEL_DBGATE_PORT:-}" unit user working executable attempt http_code ready=false writable_sites="" directory
-  [[ -f "$source" && ! -L "$source" ]] || fail "DbGate staged configuration is unavailable."
-  if [[ "${XPANEL_MANAGEMENT_MODE:-}" == vps-instance ]]; then
-    [[ "${XPANEL_INSTANCE_ID:-}" =~ ^[a-f0-9-]{36}$ ]] || fail "Invalid managed DbGate instance."
-    if [[ -z "$port" && "${XPANEL_PANEL_PORT:-}" =~ ^1[0-9]{4}$ ]]; then
-      port=$((10#$XPANEL_PANEL_PORT + 20000))
-    fi
-    unit="xpanel-dbgate-${XPANEL_INSTANCE_ID}"
-    user="$ACCOUNT_USER"
-  else
-    port="${port:-3000}"
-    unit="xpanel-dbgate"
-    user="${ACCOUNT_USER:-$SITE_USER}"
-  fi
-  [[ "$port" =~ ^[0-9]{4,5}$ ]] && (( 10#$port >= 1024 && 10#$port <= 65535 )) || fail "Invalid DbGate port. Repair this Host instance from XPanel VPS."
-  working="$STATE_ROOT/storage/app/dbgate/data"
-  executable="$(dbgate_executable)"
-  if [[ "$executable" == /usr/local/bin/dbgate-serve ]]; then
-    bash "$ROOT/scripts/install-dbgate.sh" >/dev/null
-  fi
-  runuser -u "$user" -- test -x "$executable" \
-    || fail "DbGate executable is not accessible to the Host user $user. Repair DbGate from XPanel VPS."
-  if [[ -n "$ACCOUNT_USER" && "$ACCOUNT_HOME" == "/home/$ACCOUNT_USER" ]] && valid_account_identity "$ACCOUNT_USER" \
-      && [[ -d "$ACCOUNT_HOME/public_html" && ! -L "$ACCOUNT_HOME" && ! -L "$ACCOUNT_HOME/public_html" ]]; then
-    # SQLite creates journal/WAL files beside the database. Keep the system
-    # read-only outside this hosting account; Unix ownership/ACLs isolate sites.
-    writable_sites=" $ACCOUNT_HOME/public_html"
-  fi
-  install -d -o "$user" -g "$user" -m 0700 "$working"
-  [[ ! -L "$working" ]] || fail "DbGate data directory must not be a symbolic link."
-  # The panel owns storage and may keep it at 0750. DbGate runs as the
-  # hosting account, so it needs traverse-only access to every parent.
-  directory="$(dirname "$working")"
-  while [[ "$directory" != / ]]; do
-    [[ -d "$directory" && ! -L "$directory" ]] || fail "Invalid DbGate data directory parent: $directory"
-    setfacl -m "u:$user:--x" "$directory" || fail "Could not grant DbGate access to $directory."
-    directory="$(dirname "$directory")"
-  done
-  runuser -u "$user" -- test -w "$working" \
-    || fail "DbGate user $user cannot write to its data directory."
-  # systemd reads EnvironmentFile before switching to the DbGate UID. Keep
-  # the staged file writable by the panel so later connection changes work.
-  chown "$SITE_USER:$SITE_GROUP" "$source"
-  chmod 0600 "$source"
-  cat > "/etc/systemd/system/$unit.service" <<EOF
-[Unit]
-Description=XPanel DbGate database manager ($unit)
-After=network.target mariadb.service postgresql.service mongod.service
-
-[Service]
-Type=simple
-User=$user
-Group=$user
-EnvironmentFile=$source
-Environment=PORT=$port
-Environment=HOME=$working
-Environment=DATA_DIRECTORY=$working
-WorkingDirectory=$working
-ExecStart=$executable
-Restart=on-failure
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ReadWritePaths=$working$writable_sites
-
-[Install]
-WantedBy=multi-user.target
-EOF
-  if [[ "${XPANEL_MANAGEMENT_MODE:-}" == vps-instance ]]; then
-      local managed_vhost="/etc/nginx/sites-available/xpanel-instance-${XPANEL_INSTANCE_ID}.conf"
-      [[ -f "$managed_vhost" && ! -L "$managed_vhost" ]] || fail "Managed panel vhost is unavailable."
-  else
-      cat > /etc/nginx/snippets/xpanel-dbgate.conf <<EOF
-location = /dbgate { return 302 /dbgate/; }
-location /dbgate/ {
-    proxy_pass http://127.0.0.1:$port;
-    proxy_http_version 1.1;
-    proxy_set_header Host \$host;
-    proxy_set_header Upgrade \$http_upgrade;
-    proxy_set_header Connection "upgrade";
-    proxy_set_header X-Forwarded-Proto \$scheme;
-    proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-}
-EOF
-      chmod 0644 /etc/nginx/snippets/xpanel-dbgate.conf
-      local panel_vhost=/etc/nginx/sites-available/xpanel-host-panel.conf
-      [[ -f "$panel_vhost" && ! -L "$panel_vhost" ]] || fail "Host panel vhost is unavailable."
-      if ! grep -qF 'include /etc/nginx/snippets/xpanel-dbgate.conf;' "$panel_vhost"; then
-        sed -i '/^[[:space:]]*server[[:space:]]*{/a\    include /etc/nginx/snippets/xpanel-dbgate.conf;' "$panel_vhost"
-      fi
-  fi
-  systemctl daemon-reload
-  systemctl enable --now "$unit.service"
-  systemctl restart "$unit.service"
-  for attempt in {1..40}; do
-    if http_code="$(curl --silent --max-time 1 --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:$port/dbgate/" 2>/dev/null)" \
-      && [[ "$http_code" =~ ^(2[0-9]{2}|3[0-9]{2}|401|403)$ ]]; then
-      ready=true
-      break
-    fi
-    systemctl is-active --quiet "$unit.service" || break
-    sleep 0.25
-  done
-  if [[ "$ready" != true ]]; then
-    journalctl -u "$unit.service" --no-pager -n 8 --output=cat >&2 || true
-    fail "DbGate did not become ready on 127.0.0.1:$port."
-  fi
-  nginx -t && systemctl reload nginx
-  printf 'port=%s\nunit=%s\n' "$port" "$unit"
-}
-
-dbgate_set_enabled() {
-  local enabled="$2" unit
-  [[ "$enabled" == true || "$enabled" == false ]] || fail "Invalid DbGate state."
-  install -d -o root -g root -m 0755 /etc/xpanel-host
-  if [[ "$enabled" == true ]]; then
-    rm -f -- /etc/xpanel-host/dbgate.disabled
-    echo "DbGate enabled."
-    return 0
-  fi
-  : > /etc/xpanel-host/dbgate.disabled
-  chmod 0644 /etc/xpanel-host/dbgate.disabled
-  while read -r unit _; do
-    [[ "$unit" =~ ^xpanel-dbgate(-[a-f0-9-]+)?\.service$ ]] || continue
-    systemctl disable --now "$unit" >/dev/null 2>&1 || true
-  done < <(systemctl list-unit-files 'xpanel-dbgate*.service' --no-legend 2>/dev/null || true)
-  echo "DbGate disabled."
 }
 
 database_remote_action() {
@@ -3356,8 +3200,6 @@ case "$ACTION" in
   database-engine-install-status)
     [[ "${XPANEL_MANAGEMENT_MODE:-}" != vps-instance ]] || fail "Database engines are installed from XPanel VPS."
     bash "$ROOT/scripts/xpanel-database-engine-install.sh" status ;;
-  dbgate-set-enabled) dbgate_set_enabled "$@" ;;
-  dbgate-sync) dbgate_sync ;;
   database-create|database-password|database-remove) database_action "$@" ;;
   database-remote-create|database-remote-remove) database_remote_action "$@" ;;
   database-remote-sync) database_remote_sync ;;

@@ -28,7 +28,7 @@ class SiteSqliteDatabaseManager
             if (! preg_match('/^(?:xpa[a-z0-9]{8,24}|xhi[a-f0-9]{12})$/', $accountUser)
                 || $accountHome !== '/home/'.$accountUser
                 || ! str_starts_with($root, $accountHome.'/public_html/')) {
-                throw new InvalidArgumentException('SQLite en DbGate requiere un sitio dentro del espacio de esta cuenta Host.');
+                throw new InvalidArgumentException('SQLite en Adminer requiere un sitio dentro del espacio de esta cuenta Host.');
             }
         }
         $parts = explode('/', $relativePath);

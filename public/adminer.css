@@ -1,0 +1,11 @@
+/* XPanel's Adminer skin. Edit this file to change the database manager. */
+:root { color-scheme: light; --xpanel-blue: #527cf6; --xpanel-border: #e4e7ee; }
+body { background: #f7f8fb; color: #202431; font-family: Inter, system-ui, sans-serif; }
+a { color: #426ee9; }
+input, select, textarea, button { border-radius: 8px; }
+input:focus, select:focus, textarea:focus { outline-color: var(--xpanel-blue); }
+input[type=submit], button { background: var(--xpanel-blue); color: #fff; border: 1px solid var(--xpanel-blue); padding: .5rem .85rem; }
+table { border: 1px solid var(--xpanel-border); border-radius: 10px; background: #fff; }
+th, td { border-color: var(--xpanel-border); }
+#menu { background: #fff; border-right: 1px solid var(--xpanel-border); }
+#content { background: #f7f8fb; }

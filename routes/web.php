@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountTerminalController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\AdminerController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CacheController;
 use App\Http\Controllers\CdnController;
@@ -165,6 +166,7 @@ Route::middleware('setup.complete')->group(function () {
                 ->name('mail.dns-status');
         });
         Route::middleware('permission:'.Permissions::SITES_MANAGE)->group(function () {
+            Route::match(['GET', 'POST'], '/adminer', AdminerController::class)->name('adminer');
             Route::get('/xflow/create', [XflowController::class, 'create'])->name('xflow.create');
             Route::post('/xflow', [XflowController::class, 'store'])->name('xflow.store');
             Route::put('/xflow/{workflow}', [XflowController::class, 'update'])->name('xflow.update');
@@ -413,7 +415,6 @@ Route::middleware('setup.complete')->group(function () {
             Route::post('/settings/web-servers/{engine}/install', [WebServerEngineController::class, 'install'])->name('settings.web-servers.install');
             Route::get('/settings/database-engines', [DatabaseEngineController::class, 'index'])->name('settings.database-engines.index');
             Route::post('/settings/database-engines/{engine}/install', [DatabaseEngineController::class, 'install'])->name('settings.database-engines.install');
-            Route::post('/settings/database-engines/dbgate/state', [DatabaseEngineController::class, 'dbGateState'])->name('settings.database-engines.dbgate-state');
             Route::get('/settings/updates', [HostUpdateController::class, 'index'])->name('settings.updates.index');
             Route::get('/settings/updates/status', [HostUpdateController::class, 'status'])->middleware('throttle:120,1')->name('settings.updates.status');
             Route::post('/settings/updates', [HostUpdateController::class, 'start'])->name('settings.updates.start');

@@ -73,13 +73,13 @@ class RemoteMysqlManagementTest extends TestCase
         ])->assertNotFound();
     }
 
-    public function test_database_manager_explains_how_to_enable_dांbgate(): void
+    public function test_database_manager_shows_adminer(): void
     {
         $site = $this->site();
 
         $this->actingAs($this->user())->get('https://panel.example.com'.route('sites.database-manager', $site, false))
             ->assertOk()
-            ->assertSee('DbGate')
-            ->assertSee('XPanel nunca entrega credenciales root');
+            ->assertSee('Adminer')
+            ->assertSee('Usa la credencial de la base');
     }
 }

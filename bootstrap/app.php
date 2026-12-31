@@ -24,7 +24,9 @@ $application = Application::configure(basePath: dirname(__DIR__))
         );
         // sshd's forced-command gate has no browser session/CSRF token. This
         // route is instead gated by an opaque one-use token and loopback IP.
-        $middleware->validateCsrfTokens(except: ['internal/terminal/consume', 'internal/terminal/runtime/start', 'xflow/hooks/*']);
+        // Adminer verifies its own form token; the route still requires an
+        // authenticated XPanel user with permission to manage sites.
+        $middleware->validateCsrfTokens(except: ['internal/terminal/consume', 'internal/terminal/runtime/start', 'xflow/hooks/*', 'adminer']);
         $middleware->alias([
             'permission' => EnsurePermission::class,
             'setup.complete' => EnsureSetupComplete::class,

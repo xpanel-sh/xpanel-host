@@ -10,7 +10,7 @@ class DatabaseEngineManager
         'mariadb' => ['label' => 'MariaDB', 'description' => 'Motor relacional predeterminado, compatible con MySQL.', 'port' => 3306],
         'postgresql' => ['label' => 'PostgreSQL', 'description' => 'Motor relacional avanzado para Laravel, Django, Node.js y aplicaciones modernas.', 'port' => 5432],
         'mongodb' => ['label' => 'MongoDB', 'description' => 'Base documental NoSQL para aplicaciones que almacenan documentos JSON.', 'port' => 27017],
-        'dbgate' => ['label' => 'DbGate', 'description' => 'Gestor visual común para las bases habilitadas en este servidor.', 'port' => 3000],
+        'adminer' => ['label' => 'Adminer', 'description' => 'Administrador visual para las bases de este hosting.', 'port' => null],
     ];
 
     public function __construct(private readonly ServerCommandRunner $commands) {}
@@ -45,7 +45,7 @@ class DatabaseEngineManager
     /** @return array<string, array<string, mixed>> */
     public function available(): array
     {
-        return array_filter($this->statuses(), fn (array $engine, string $slug): bool => $slug !== 'dbgate' && (bool) $engine['installed'], ARRAY_FILTER_USE_BOTH);
+        return array_filter($this->statuses(), fn (array $engine, string $slug): bool => $slug !== 'adminer' && (bool) $engine['installed'], ARRAY_FILTER_USE_BOTH);
     }
 
     public function isAvailable(string $engine): bool
@@ -82,19 +82,6 @@ class DatabaseEngineManager
         if (($metadata['state'] ?? '') !== 'queued') {
             throw new RuntimeException('No se pudo iniciar la instalación del motor.');
         }
-    }
-
-    public function setDbGateEnabled(bool $enabled): void
-    {
-        if (config('xpanel.management_mode') === 'vps-instance') {
-            throw new RuntimeException('DbGate se habilita o deshabilita una sola vez desde XPanel VPS.');
-        }
-        if (! config('xpanel.apply_system_changes')) {
-            throw new RuntimeException('Esta acción solo está disponible en el servidor Linux.');
-        }
-        $this->commands->run([
-            'sudo', '-n', (string) config('xpanel.site_helper'), 'dbgate-set-enabled', $enabled ? 'true' : 'false',
-        ], null, 120);
     }
 
     /** @return array<string, string> */

@@ -55,7 +55,7 @@ install_base_dependencies() {
   echo "postfix postfix/main_mailer_type select Internet Site" | debconf-set-selections
   DEBIAN_FRONTEND=noninteractive apt-get install -y \
     ca-certificates curl git unzip xz-utils tar gzip sudo composer cron rsync acl util-linux procps iproute2 openssh-server vsftpd \
-    php-cli php-fpm php-sqlite3 php-mbstring php-xml php-curl php-zip php-intl php-gd php-imap \
+    php-cli php-fpm php-mysql php-sqlite3 php-mbstring php-xml php-curl php-zip php-intl php-gd php-imap \
     certbot python3-certbot-nginx python3-certbot-dns-cloudflare \
     mariadb-server nftables postfix dovecot-core dovecot-imapd dovecot-lmtpd opendkim opendkim-tools ssl-cert openssl swaks \
     clamav clamav-freshclam
@@ -755,7 +755,7 @@ EOF
 }
 
 configure_panel_vhost() {
-  local php_version panel_host panel_listen terminal_nginx_block="" dbgate_nginx_block=""
+  local php_version panel_host panel_listen terminal_nginx_block=""
   php_version="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
   if [[ "${XPANEL_PANEL_ACCESS_MODE:-ip}" == "domain" && -n "${XPANEL_PANEL_DOMAIN:-}" ]]; then
     panel_host="$XPANEL_PANEL_DOMAIN"
@@ -788,17 +788,12 @@ NGINX
 )"
   fi
 
-  if [[ -f /etc/nginx/snippets/xpanel-dbgate.conf && ! -L /etc/nginx/snippets/xpanel-dbgate.conf ]]; then
-    dbgate_nginx_block='    include /etc/nginx/snippets/xpanel-dbgate.conf;'
-  fi
-
   cat > /etc/nginx/sites-available/xpanel-host-panel.conf <<EOF
 server {
     listen $panel_listen;
     server_name $panel_host;
     root $ROOT/public;
     index index.php;
-$dbgate_nginx_block
 
     location / {
         try_files \$uri \$uri/ /index.php?\$query_string;
@@ -866,7 +861,8 @@ chmod 0644 /var/lib/xpanel-host/language
 
 install_base_dependencies
 ensure_node_runtime
-bash "$ROOT/scripts/install-dbgate.sh"
+bash "$ROOT/scripts/install-adminer.sh"
+bash "$ROOT/scripts/remove-legacy-dbgate.sh"
 bash "$ROOT/scripts/remove-legacy-phpmyadmin.sh"
 validate_php_runtime
 

@@ -83,7 +83,7 @@ class SiteModules
                 'icon' => 'ki-data',
                 'items' => [
                     'mysql-databases' => ['label' => 'Administración', 'icon' => 'ki-data', 'description' => 'Crea bases MariaDB, PostgreSQL o MongoDB, o conecta un archivo SQLite del sitio.'],
-                    'phpmyadmin' => ['label' => 'DbGate', 'icon' => 'ki-code', 'description' => 'Administra todos los motores desde una interfaz visual común.'],
+                    'phpmyadmin' => ['label' => 'Adminer', 'icon' => 'ki-code', 'description' => 'Consulta y administra las bases de datos desde una interfaz visual.'],
                     'remote-mysql' => ['label' => 'Acceso remoto', 'icon' => 'ki-abstract-41', 'description' => 'Autoriza IPs externas para una base y un usuario concretos.'],
                 ],
             ],
