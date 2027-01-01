@@ -148,7 +148,7 @@ table {
   background: var(--xp-surface);
   box-shadow: var(--xp-shadow);
 }
-th, td { border-color: var(--xp-border); padding: 9px 12px; vertical-align: middle; }
+th, td { border-color: var(--xp-border); padding: 7px 10px; vertical-align: middle; }
 th {
   background: var(--accent);
   color: var(--xp-text);
@@ -463,9 +463,37 @@ body.xp-adminer-ready #content .scrollable {
   overflow-y: hidden;
   scrollbar-width: thin;
 }
-body.xp-adminer-ready #content .scrollable table { max-width: none; }
+body.xp-adminer-ready #content .scrollable table {
+  max-width: none;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 1.4;
+}
+body.xp-adminer-ready #content .scrollable table :is(th, td) { padding: 5px 8px; border-bottom: 1px solid var(--xp-border); }
 body.xp-adminer-ready #content .scrollable table thead th,
-body.xp-adminer-ready #content .scrollable table thead td { background: var(--xp-accent-soft); }
+body.xp-adminer-ready #content .scrollable table thead td {
+  border-bottom: 1px solid var(--xp-border);
+  background: var(--xp-canvas);
+  color: var(--xp-text);
+  font-weight: 600;
+}
+body.xp-adminer-ready #content .scrollable table thead a { color: var(--xp-text); }
+body.xp-adminer-ready #content .scrollable table tbody tr > :is(th, td) {
+  background: var(--xp-surface);
+  color: var(--xp-text);
+}
+body.xp-adminer-ready #content .scrollable table tbody tr:nth-child(even) > :is(th, td) {
+  background: color-mix(in oklab, var(--xp-surface) 82%, var(--xp-canvas));
+}
+body.xp-adminer-ready #content .scrollable table tbody tr:hover > :is(th, td) {
+  background: var(--xp-accent-soft);
+}
+body.xp-adminer-ready #content .scrollable table tbody a { color: var(--xp-accent-hover); }
+body.xp-adminer-ready #content .scrollable table tbody a:hover { color: var(--xp-accent); }
+body.xp-adminer-ready #content .scrollable table tbody a.edit { color: var(--xp-muted); }
+body.xp-adminer-ready #content .scrollable table tbody a.edit:hover { color: var(--xp-accent-hover); }
+.xp-adminer-sticky-table-head table :is(th, td) { padding: 5px 8px; }
 .xp-adminer-sticky-table-head {
   position: fixed;
   z-index: 15;
@@ -480,9 +508,12 @@ body.xp-adminer-ready #content .scrollable table thead td { background: var(--xp
   margin: 0;
   border-radius: 0;
   box-shadow: none;
+  font-size: 13px;
+  line-height: 1.4;
 }
 .xp-adminer-sticky-table-head thead th,
-.xp-adminer-sticky-table-head thead td { background: var(--xp-accent-soft); }
+.xp-adminer-sticky-table-head thead td { background: var(--xp-canvas); color: var(--xp-text); }
+.xp-adminer-sticky-table-head thead a { color: var(--xp-text); }
 body.xp-adminer-ready #content .footer {
   position: sticky;
   z-index: 5;
@@ -496,8 +527,92 @@ body.xp-adminer-ready #content .footer {
 body.xp-adminer-ready #content .footer > div { padding: 0; background: transparent; }
 body.xp-adminer-ready #content .footer fieldset {
   margin-block: 0;
+  padding: 10px 12px;
   box-shadow: 0 0 22px 10px var(--xp-surface), 0 5px 18px rgb(24 28 39 / 7%);
 }
+body.xp-adminer-ready #content .footer input[type="submit"] {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* Adminer's collapsed filters should not occupy the space of open forms. */
+body.xp-adminer-ready #content #form:has(#fieldset-search) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 7px;
+  margin: 12px 0 16px;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset {
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 8px 7px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset legend {
+  padding: 0 4px;
+  color: var(--xp-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset legend a {
+  color: inherit;
+  text-decoration: none;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset:has(> div.hidden) {
+  align-self: end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset:has(> div.hidden) legend { padding: 0; }
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset:has(> div.hidden) legend a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--xp-border);
+  border-radius: 7px;
+  background: var(--xp-canvas);
+  color: var(--xp-text);
+  font-size: 12px;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset:has(> div.hidden) legend a:hover {
+  border-color: var(--xp-border-strong);
+  background: var(--xp-accent-soft);
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset > div:not(.hidden) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) :is(select, input[type="search"], input[type="number"]) {
+  min-height: 30px;
+  padding: 4px 7px;
+  font-size: 12px;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) select { width: auto; max-width: 160px; }
+body.xp-adminer-ready #content #form:has(#fieldset-search) input[type="search"] { width: 150px; }
+body.xp-adminer-ready #content #form:has(#fieldset-search) input.size { width: 58px; }
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset:last-of-type { align-self: end; padding: 0; border: 0; }
+body.xp-adminer-ready #content #form:has(#fieldset-search) > fieldset:last-of-type legend { display: none; }
+body.xp-adminer-ready #content #form:has(#fieldset-search) input[type="submit"] {
+  min-height: 30px;
+  padding: 5px 11px;
+  font-size: 12px;
+}
+body.xp-adminer-ready #content #form:has(#fieldset-search) #noindex:empty { display: none; }
 @media (min-width: 921px) {
   body.xp-adminer-ready.xp-adminer-collapsed { --xp-sidebar-width: 0px; }
   body.xp-adminer-ready.xp-adminer-collapsed #xp-adminer-header { padding-inline-start: 10px; }
@@ -734,6 +849,7 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
 :root.xp-adminer-dark tbody tr:nth-child(even) > td { background: var(--xp-canvas); }
 :root.xp-adminer-dark .message { background: var(--color-green-950); color: var(--color-green-200); }
 :root.xp-adminer-dark .error { background: var(--color-red-950); color: var(--color-red-100); }
+:root.xp-adminer-dark #content :is(code, pre, .jush) { background-color: transparent; color: var(--xp-text); }
 
 @media (prefers-reduced-motion: reduce) {
   body.xp-adminer-ready #menu { transition: none; }
