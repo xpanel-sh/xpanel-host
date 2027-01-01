@@ -729,7 +729,8 @@ body.xp-adminer-ready .xp-adminer-account-menu input[name="logout"] {
 /* Login is a focused card; Adminer's form fields and validation remain native. */
 body.xp-adminer-ready.xp-adminer-login {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "topbar" "content";
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "content";
 }
 body.xp-adminer-ready.xp-adminer-login #menu { display: none !important; }
 body.xp-adminer-ready.xp-adminer-login #content {
@@ -737,53 +738,87 @@ body.xp-adminer-ready.xp-adminer-login #content {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin: 14px !important;
-  padding: 28px;
+  width: 100%;
+  margin: 0 !important;
+  padding: 24px;
   border: 0;
+  border-radius: 0;
   background: var(--xp-canvas);
-}
-body.xp-adminer-ready.xp-adminer-login #content > h2 {
-  box-sizing: border-box;
-  width: min(100%, 480px);
-  margin: 0 0 16px !important;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 24px;
-  text-align: center;
-}
-body.xp-adminer-ready.xp-adminer-login #content > .xp-adminer-login-hint {
-  width: min(100%, 480px);
-  margin: 0 0 18px;
-  color: var(--xp-muted);
-  text-align: center;
 }
 body.xp-adminer-ready .xp-adminer-login-form {
   box-sizing: border-box;
-  width: min(100%, 480px);
+  width: min(100%, 420px);
+  margin: auto 0;
   padding: 28px;
   border: 1px solid var(--xp-border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--xp-surface);
   box-shadow: var(--xp-shadow);
 }
+body.xp-adminer-ready .xp-adminer-login-brand { margin-bottom: 20px; font-size: 22px; }
+body.xp-adminer-ready .xp-adminer-login-form > h2 {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1.3;
+}
+body.xp-adminer-ready .xp-adminer-login-form > .xp-adminer-login-hint {
+  margin: 0 0 20px;
+  color: var(--xp-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
 body.xp-adminer-ready .xp-adminer-login-form table.layout {
+  display: block;
   width: 100%;
-  margin: 0 0 16px;
+  margin: 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  font-size: 14px;
+  font-size: 13px;
 }
+body.xp-adminer-ready .xp-adminer-login-form table.layout tbody,
+body.xp-adminer-ready .xp-adminer-login-form table.layout tr { display: block; width: 100%; }
+body.xp-adminer-ready .xp-adminer-login-form table.layout tr { margin-bottom: 12px; }
 body.xp-adminer-ready .xp-adminer-login-form table.layout th,
 body.xp-adminer-ready .xp-adminer-login-form table.layout td {
-  padding: 8px 4px;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
   border: 0;
   background: transparent;
 }
-body.xp-adminer-ready .xp-adminer-login-form table.layout th { width: 36%; font-size: 13px; text-align: start; }
+body.xp-adminer-ready .xp-adminer-login-form table.layout th {
+  margin-bottom: 5px;
+  color: var(--xp-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: start;
+}
 body.xp-adminer-ready .xp-adminer-login-form table.layout input,
-body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; }
+body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; min-height: 40px; }
+body.xp-adminer-ready .xp-adminer-login-form > p:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+body.xp-adminer-ready .xp-adminer-login-form > p:last-child input[type="submit"] {
+  width: 100%;
+  min-height: 40px;
+}
+body.xp-adminer-ready .xp-adminer-login-form > p:last-child label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--xp-muted);
+  font-size: 12px;
+}
+body.xp-adminer-ready .xp-adminer-login-form > p:last-child input[type="checkbox"] { margin: 0; }
 
 @media (max-width: 920px) {
   body.xp-adminer-ready {
@@ -817,7 +852,7 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
   }
   body.xp-adminer-menu-open .xp-adminer-scrim { display: block; }
   body.xp-adminer-ready #content { margin: 8px !important; padding: 18px; }
-  body.xp-adminer-ready.xp-adminer-login #content { margin: 8px !important; }
+  body.xp-adminer-ready.xp-adminer-login #content { margin: 0 !important; }
 }
 
 @media (max-width: 640px) {
@@ -827,11 +862,7 @@ body.xp-adminer-ready .xp-adminer-login-form table.layout select { width: 100%; 
   body.xp-adminer-ready .xp-adminer-quick-search #jump { width: min(180px, calc(100vw - 130px)); }
   body.xp-adminer-ready #content { padding: 14px; }
   body.xp-adminer-ready .xp-adminer-login-form { padding: 18px; }
-  body.xp-adminer-ready .xp-adminer-login-form table.layout tr,
-  body.xp-adminer-ready .xp-adminer-login-form table.layout th,
-  body.xp-adminer-ready .xp-adminer-login-form table.layout td { display: block; width: 100%; box-sizing: border-box; }
-  body.xp-adminer-ready .xp-adminer-login-form table.layout th { padding-bottom: 2px; }
-  body.xp-adminer-ready .xp-adminer-login-form table.layout td { padding-top: 2px; }
+  body.xp-adminer-ready.xp-adminer-login #content { padding: 16px; }
 }
 
 /* Adminer follows XPanel's kt-theme setting without modifying Adminer core. */

@@ -80,6 +80,14 @@
     schedule();
   }
 
+  function setDocumentTheme(mode) {
+    const dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('xp-adminer-dark', dark);
+    document.documentElement.classList.toggle('dark', dark);
+    document.documentElement.classList.toggle('light', !dark);
+    return dark;
+  }
+
   function mount() {
     const menu = document.getElementById('menu');
     const content = document.getElementById('content');
@@ -109,6 +117,45 @@
     const name = document.createElement('span');
     name.textContent = 'Panel';
     brand.append(mark, name);
+
+    if (login) {
+      const spanish = document.documentElement.lang === 'es';
+      const heading = content.querySelector(':scope > h2');
+      const hint = document.createElement('p');
+      hint.className = 'xp-adminer-login-hint';
+      hint.textContent = spanish
+        ? 'Usa el usuario y la contraseña de la base creada en XPanel.'
+        : 'Use the database credentials created in XPanel.';
+      brand.classList.add('xp-adminer-login-brand');
+      if (heading) {
+        heading.textContent = spanish ? 'Accede a tus bases de datos' : 'Sign in to your databases';
+        login.prepend(brand, heading, hint);
+      } else {
+        login.prepend(brand, hint);
+      }
+      const rememberInput = login.querySelector('input[name="auth[permanent]"]');
+      if (spanish && rememberInput?.closest('label')) {
+        rememberInput.closest('label').replaceChildren(rememberInput, ' Mantener sesión');
+      }
+      const submit = login.querySelector('input[type="submit"]');
+      if (spanish && submit) submit.value = 'Acceder';
+      login.classList.add('xp-adminer-login-form');
+      document.body.classList.add('xp-adminer-login');
+      let loginTheme = 'light';
+      try { loginTheme = localStorage.getItem('kt-theme') || 'light'; } catch (_) { /* Storage can be disabled. */ }
+      const applyLoginTheme = () => setDocumentTheme(loginTheme);
+      applyLoginTheme();
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'kt-theme') {
+          loginTheme = event.newValue || 'light';
+          applyLoginTheme();
+        }
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLoginTheme);
+      document.documentElement.classList.add('xp-adminer-ready');
+      document.body.classList.add('xp-adminer-ready');
+      return;
+    }
 
     const location = document.createElement('div');
     location.className = 'xp-adminer-location';
@@ -221,11 +268,7 @@
     try { savedTheme = localStorage.getItem('kt-theme') || 'light'; } catch (_) { /* Storage can be disabled. */ }
     let themeMode = ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'light';
     const applyTheme = () => {
-      const dark = themeMode === 'dark' || (themeMode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-      document.documentElement.classList.toggle('xp-adminer-dark', dark);
-      document.documentElement.classList.toggle('dark', dark);
-      document.documentElement.classList.toggle('light', !dark);
-      themeSwitch.checked = dark;
+      themeSwitch.checked = setDocumentTheme(themeMode);
     };
     themeSwitch.addEventListener('change', () => {
       themeMode = themeSwitch.checked ? 'dark' : 'light';
@@ -306,28 +349,11 @@
       if (!account.contains(event.target)) account.open = false;
     });
 
-    if (login) {
-      login.classList.add('xp-adminer-login-form');
-      document.body.classList.add('xp-adminer-login');
-      if (document.documentElement.lang === 'es') {
-        const submit = login.querySelector('input[type="submit"]');
-        if (submit) submit.value = 'Acceder';
-        const heading = content.querySelector(':scope > h2');
-        if (heading) {
-          heading.textContent = 'Accede a tus bases de datos';
-          const hint = document.createElement('p');
-          hint.className = 'xp-adminer-login-hint';
-          hint.textContent = 'Usa el usuario y la contraseña de la base creada en XPanel.';
-          heading.after(hint);
-        }
-      }
-    }
-
     document.body.prepend(header);
     content.before(menu, scrim);
     document.documentElement.classList.add('xp-adminer-ready');
     document.body.classList.add('xp-adminer-ready');
-    if (!login) mountStickyTableHead(content);
+    mountStickyTableHead(content);
   }
 
   if (document.readyState === 'loading') {
