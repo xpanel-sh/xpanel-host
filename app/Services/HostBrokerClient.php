@@ -30,7 +30,11 @@ class HostBrokerClient
 
         $request = Http::asJson()
             ->acceptJson()
-            ->timeout($action === 'database-export' ? 600 : 300)
+            ->timeout(match ($action) {
+                'backup-create', 'git-deploy' => 1800,
+                'database-export' => 600,
+                default => 300,
+            })
             ->withHeaders(['X-XPanel-Signature' => $signature]);
 
         $ca = (string) config('xpanel.broker_ca');

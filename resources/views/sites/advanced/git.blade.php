@@ -5,6 +5,13 @@
 @section('content')
 <div class="flex grow rounded-xl bg-background border border-input lg:ms-(--sidebar-width) mt-0 lg:mt-(--header-height) m-5"><div class="flex flex-col grow kt-scrollable-y-auto pt-5"><main class="grow"><div class="kt-container-fluid grid gap-5">
   <div><div class="text-sm text-secondary-foreground">Avanzado / {{ $site->domain }}</div><h1 class="text-2xl font-semibold text-mono">Despliegue Git</h1><p class="mt-1 text-sm text-secondary-foreground">Publica una rama de un repositorio HTTPS público de GitHub, GitLab o Bitbucket.</p></div>
+  <section class="kt-card"><div class="kt-card-content p-4"><div class="mb-3 text-sm font-semibold">Destino del despliegue</div><div class="flex flex-wrap gap-2">
+    @foreach($deploymentSites as $deploymentSite)
+      <a class="kt-btn kt-btn-sm {{ $site->is($deploymentSite) ? 'kt-btn-primary' : 'kt-btn-outline' }}" href="{{ route('sites.git.index', $deploymentSite) }}" @if($site->is($deploymentSite)) aria-current="page" @endif>
+        {{ $deploymentSite->domain }} <span class="text-xs opacity-75">{{ $deploymentSite->parent_site_id ? 'Subdominio' : 'Principal' }}</span>
+      </a>
+    @endforeach
+  </div><p class="mt-3 text-xs text-secondary-foreground">Cada dominio y subdominio tiene su propio repositorio. El despliegue afecta solo a la carpeta de {{ $site->domain }}.</p></div></section>
   @if(session('status'))<div class="rounded-xl border border-success/20 bg-success/10 px-4 py-3 text-sm text-success">{{ session('status') }}</div>@endif
   @if($errors->any())<div class="rounded-xl border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-danger">{{ $errors->first() }}</div>@endif
   <div class="grid grid-cols-2 gap-3 lg:grid-cols-3"><div class="kt-card"><div class="kt-card-content p-4"><div class="text-xs text-secondary-foreground">Estado</div><div class="mt-1 text-lg font-semibold text-mono">{{ $repository?->status ?? 'No conectado' }}</div></div></div><div class="kt-card"><div class="kt-card-content p-4"><div class="text-xs text-secondary-foreground">Rama</div><div class="mt-1 text-lg font-semibold text-mono">{{ $repository?->branch ?? '—' }}</div></div></div><div class="kt-card"><div class="kt-card-content p-4"><div class="text-xs text-secondary-foreground">Último commit</div><div class="mt-1 text-sm font-semibold text-mono">{{ $repository?->last_commit ? substr($repository->last_commit, 0, 12) : '—' }}</div></div></div></div>

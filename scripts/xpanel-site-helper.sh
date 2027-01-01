@@ -1747,15 +1747,21 @@ git_deploy() {
   [[ "$branch" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$ && "$branch" != *..* && "$branch" != */ && "$branch" != *'@{'* ]] || fail "Invalid Git branch."
   local repositories_root="/var/lib/xpanel-host/git"
   local repository="$repositories_root/$domain" staging lock
-  install -d -o "$site_user" -g "$site_user" -m 0750 "$repositories_root"
+  install -d -o root -g root -m 0711 "$repositories_root"
   lock="/run/lock/xpanel-git-$domain.lock"
   exec 9>"$lock"
   flock -n 9 || fail "Another deployment is already running for this site."
+  [[ ! -L "$repository" ]] || fail "Invalid Git cache."
   if [[ ! -d "$repository/.git" ]]; then
     [[ ! -e "$repository" ]] || fail "Invalid existing Git cache."
-    runuser -u "$site_user" -- git clone --no-checkout -- "$repository_url" "$repository"
+    install -d -o "$site_user" -g "$site_user" -m 0750 "$repository"
+    if ! runuser -u "$site_user" -- git clone --no-checkout -- "$repository_url" "$repository"; then
+      rm -rf -- "$repository"
+      fail "Git clone failed."
+    fi
   else
-    [[ "$(runuser -u "$site_user" -- git -C "$repository" remote get-url origin)" == "$repository_url" ]] || fail "The connected repository URL changed unexpectedly."
+    [[ "$(stat -c %U "$repository")" == "$site_user" ]] || fail "Invalid Git cache owner."
+    runuser -u "$site_user" -- git -C "$repository" remote set-url origin "$repository_url"
   fi
   runuser -u "$site_user" -- git -C "$repository" fetch --prune origin "$branch"
   staging="$(mktemp -d "$repositories_root/.deploy-$domain.XXXXXX")"
@@ -1776,8 +1782,11 @@ git_deploy() {
 }
 
 git_remove() {
-  local domain="$2" target
+  local domain="$2" target lock
   valid_domain "$domain" || fail "Invalid Git domain."
+  lock="/run/lock/xpanel-git-$domain.lock"
+  exec 9>"$lock"
+  flock -n 9 || fail "Another deployment is already running for this site."
   target="/var/lib/xpanel-host/git/$domain"
   [[ "$target" == /var/lib/xpanel-host/git/* ]] || fail "Invalid Git cache target."
   rm -rf -- "$target"

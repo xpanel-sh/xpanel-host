@@ -16,6 +16,11 @@ final class XPanelSqliteLogin
 
     public function head($dark = null)
     {
+        // Keep Adminer's unmodified markup out of view until the XPanel layout
+        // script has moved its navigation. If the script fails, show the page.
+        echo '<style id="xp-adminer-prepaint">html:not(.xp-adminer-ready) body{visibility:hidden!important}</style>';
+        echo '<noscript><style>html:not(.xp-adminer-ready) body{visibility:visible!important}</style></noscript>';
+        echo \Adminer\script("setTimeout(() => document.getElementById('xp-adminer-prepaint')?.remove(), 10000);");
         $script = __DIR__.'/../../public/adminer-xpanel.js';
         echo \Adminer\script_src('/adminer-xpanel.js?v='.substr(sha1_file($script), 0, 12), true);
 

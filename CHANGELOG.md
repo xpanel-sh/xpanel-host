@@ -16,6 +16,8 @@ Los cambios importantes de XPanel Host se documentarán aquí. El formato sigue 
 - Los encabezados de las tablas permanecen visibles al desplazar el contenido y siguen el desplazamiento horizontal de la tabla. Las acciones del pie vuelven a mostrarse como tarjetas flotantes, con sombra suave alrededor y más cerca del borde inferior.
 - Los filtros plegados de las tablas se muestran como controles compactos en vez de cajas vacías. Los resultados reducen su altura y usan encabezados neutros y filas legibles tanto en el tema claro como en el oscuro.
 - El acceso de Adminer muestra solo una tarjeta centrada, sin la barra de navegación ni el menú de cuenta. Sus campos y acciones ocupan una columna compacta.
+- Adminer oculta el marcado original hasta que XPanel termina de preparar la vista, evitando el cambio visible de diseño al cargar; si el script falla, la página vuelve a mostrarse.
+- Git permite elegir el dominio principal o cualquiera de sus subdominios como destino independiente. Corrige los permisos de la caché, admite cambiar el repositorio conectado y conserva el tiempo de espera necesario para el backup previo y el despliegue en instancias VPS.
 - La actualización retira el servicio y proxy antiguos de DbGate sin borrar bases de datos.
 - Codex pasa a ser una extensión opcional de iKode: Host deja de instalar su CLI durante la instalación o actualización y ofrece instalarlo desde Ajustes de Codex cuando se usa.
 

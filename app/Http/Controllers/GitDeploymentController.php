@@ -13,7 +13,13 @@ class GitDeploymentController extends Controller
 {
     public function index(Site $site): View
     {
-        return view('sites.advanced.git', ['site' => $site, 'repository' => $site->gitRepository]);
+        $primary = $site->parent ?? $site;
+
+        return view('sites.advanced.git', [
+            'site' => $site,
+            'repository' => $site->gitRepository,
+            'deploymentSites' => collect([$primary])->concat($primary->subdomains()->get()),
+        ]);
     }
 
     public function store(Request $request, Site $site, GitDeploymentManager $deployments, SiteBackupManager $backups): RedirectResponse
@@ -25,6 +31,7 @@ class GitDeploymentController extends Controller
         ]);
         $repository = $site->gitRepository()->updateOrCreate([], [
             'repository_url' => $data['repository_url'], 'branch' => $data['branch'], 'status' => 'pending',
+            'last_commit' => null, 'deployed_at' => null, 'last_error' => null,
         ]);
         try {
             $backups->create($site, $request->user(), 'pre_deploy');

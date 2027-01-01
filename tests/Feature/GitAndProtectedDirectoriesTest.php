@@ -43,6 +43,49 @@ class GitAndProtectedDirectoriesTest extends TestCase
         ]);
     }
 
+    public function test_parent_and_subdomain_have_independent_git_destinations(): void
+    {
+        $parent = $this->site('example.com');
+        $child = $this->site('blog.example.com');
+        $child->update(['parent_site_id' => $parent->id]);
+        $owner = $this->actingAs($this->owner());
+
+        $owner->get(route('sites.git.index', $parent))
+            ->assertOk()->assertSee(route('sites.git.index', $child), false);
+        $owner->get(route('sites.git.index', $child))
+            ->assertOk()->assertSee(route('sites.git.index', $parent), false);
+
+        $owner->post(route('sites.git.store', $child), [
+            'repository_url' => 'https://github.com/xpanel-sh/child.git',
+            'branch' => 'main', 'confirmation' => 'DEPLOY',
+        ])->assertSessionHas('status');
+
+        $this->assertDatabaseHas('site_git_repositories', [
+            'site_id' => $child->id, 'repository_url' => 'https://github.com/xpanel-sh/child.git',
+        ]);
+        $this->assertDatabaseMissing('site_git_repositories', ['site_id' => $parent->id]);
+    }
+
+    public function test_changing_a_repository_clears_the_previous_deployment_details(): void
+    {
+        $site = $this->site();
+        $site->gitRepository()->create([
+            'repository_url' => 'https://github.com/xpanel-sh/old.git',
+            'branch' => 'main', 'status' => 'deployed',
+            'last_commit' => str_repeat('a', 40), 'deployed_at' => now(),
+        ]);
+
+        $this->actingAs($this->owner())->post(route('sites.git.store', $site), [
+            'repository_url' => 'https://github.com/xpanel-sh/new.git',
+            'branch' => 'release', 'confirmation' => 'DEPLOY',
+        ])->assertSessionHas('status');
+
+        $this->assertDatabaseHas('site_git_repositories', [
+            'site_id' => $site->id, 'repository_url' => 'https://github.com/xpanel-sh/new.git',
+            'branch' => 'release', 'status' => 'staged', 'last_commit' => null, 'deployed_at' => null,
+        ]);
+    }
+
     public function test_git_rejects_internal_or_credentialed_urls(): void
     {
         $site = $this->site();
