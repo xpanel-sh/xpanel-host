@@ -1,5 +1,85 @@
 /* XPanel's layout layer for Adminer. Adminer's own PHP and forms stay intact. */
 (() => {
+  function mountStickyTableHead(content) {
+    const overlay = document.createElement('div');
+    overlay.className = 'xp-adminer-sticky-table-head';
+    overlay.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(overlay);
+    let activeTable = null;
+    let cloneTable = null;
+    let frame = 0;
+
+    const rebuild = (table) => {
+      const sourceHead = table.tHead;
+      const sourceCells = [...(sourceHead?.rows[0]?.cells || [])];
+      if (!sourceCells.length) return;
+      cloneTable = document.createElement('table');
+      cloneTable.className = table.className;
+      cloneTable.style.width = `${table.getBoundingClientRect().width}px`;
+      const cloneHead = sourceHead.cloneNode(true);
+      [...cloneHead.rows[0].cells].forEach((cell, index) => {
+        cell.style.width = `${sourceCells[index].getBoundingClientRect().width}px`;
+      });
+      cloneHead.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+      cloneHead.querySelectorAll('a, button, input, select').forEach((node) => { node.tabIndex = -1; });
+      cloneTable.appendChild(cloneHead);
+      overlay.replaceChildren(cloneTable);
+      activeTable = table;
+    };
+
+    const update = () => {
+      frame = 0;
+      const contentRect = content.getBoundingClientRect();
+      const top = contentRect.top + content.clientTop;
+      const table = [...content.querySelectorAll('.scrollable table')].find((candidate) => {
+        const head = candidate.tHead;
+        if (!head) return false;
+        const headRect = head.getBoundingClientRect();
+        const tableRect = candidate.getBoundingClientRect();
+        return headRect.bottom <= top && tableRect.bottom > top + headRect.height;
+      });
+      if (!table) {
+        overlay.style.display = 'none';
+        return;
+      }
+      const wrapper = table.closest('.scrollable');
+      if (table !== activeTable || !cloneTable || Math.abs(cloneTable.getBoundingClientRect().width - table.getBoundingClientRect().width) > 1) {
+        rebuild(table);
+      }
+      const wrapperRect = wrapper.getBoundingClientRect();
+      const headHeight = table.tHead.getBoundingClientRect().height;
+      overlay.style.left = `${wrapperRect.left}px`;
+      overlay.style.top = `${top}px`;
+      overlay.style.width = `${Math.min(wrapperRect.width, table.getBoundingClientRect().width)}px`;
+      overlay.style.height = `${headHeight}px`;
+      cloneTable.style.transform = `translateX(${-wrapper.scrollLeft}px)`;
+      const originalChecks = table.tHead.querySelectorAll('input[type="checkbox"]');
+      cloneTable.tHead.querySelectorAll('input[type="checkbox"]').forEach((check, index) => {
+        check.checked = originalChecks[index]?.checked || false;
+      });
+      overlay.style.display = 'block';
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    overlay.addEventListener('click', (event) => {
+      const checkbox = event.target.closest('input[type="checkbox"]');
+      if (!checkbox || !activeTable) return;
+      const index = [...overlay.querySelectorAll('input[type="checkbox"]')].indexOf(checkbox);
+      const original = activeTable.tHead.querySelectorAll('input[type="checkbox"]')[index];
+      if (!original) return;
+      event.preventDefault();
+      event.stopPropagation();
+      original.click();
+      checkbox.checked = original.checked;
+    });
+    content.addEventListener('scroll', schedule, true);
+    window.addEventListener('resize', () => { activeTable = null; schedule(); });
+    new MutationObserver(schedule).observe(content, { childList: true, subtree: true });
+    if (window.ResizeObserver) new ResizeObserver(schedule).observe(content);
+    schedule();
+  }
+
   function mount() {
     const menu = document.getElementById('menu');
     const content = document.getElementById('content');
@@ -247,6 +327,7 @@
     content.before(menu, scrim);
     document.documentElement.classList.add('xp-adminer-ready');
     document.body.classList.add('xp-adminer-ready');
+    if (!login) mountStickyTableHead(content);
   }
 
   if (document.readyState === 'loading') {

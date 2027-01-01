@@ -13,6 +13,7 @@ Los cambios importantes de XPanel Host se documentarán aquí. El formato sigue 
 - Adminer toma las variables de color de la hoja de estilos de Host. El logotipo y las acciones laterales permanecen fijos mientras se desplaza la lista de tablas; el lateral y la barra superior ya no muestran líneas de separación.
 - El nombre de cada tabla en el lateral abre sus registros y la acción contigua abre su estructura; la tabla activa se marca correctamente. La barra superior mide 50 px y el menú de cuenta reúne el perfil, el modo oscuro, el idioma y la salida.
 - La barra superior sitúa el botón del lateral antes de la búsqueda plegable y muestra la cuenta como icono. Idioma y apariencia comparten filas compactas; el lateral mantiene su scroll pese al estilo inline de Adminer, y la tabla de resultados usa el scroll vertical del contenido con acciones fijas al pie.
+- Los encabezados de las tablas permanecen visibles al desplazar el contenido y siguen el desplazamiento horizontal de la tabla. Las acciones del pie vuelven a mostrarse como tarjetas flotantes, con sombra suave alrededor y más cerca del borde inferior.
 - La actualización retira el servicio y proxy antiguos de DbGate sin borrar bases de datos.
 - Codex pasa a ser una extensión opcional de iKode: Host deja de instalar su CLI durante la instalación o actualización y ofrece instalarlo desde Ajustes de Codex cuando se usa.
 
