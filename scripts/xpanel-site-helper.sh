@@ -1738,15 +1738,71 @@ cache_purge() {
   printf 'files=%s\nbytes=%s\n' "$files" "$bytes"
 }
 
+git_key() {
+  local action="$1" domain="$2" site_user="$3" key_root="/var/lib/xpanel-host/git-keys" key
+  valid_domain "$domain" || fail "Invalid Git domain."
+  valid_site_identity "$site_user" || fail "Invalid Git site user."
+  id "$site_user" >/dev/null 2>&1 || fail "Git site user is unavailable."
+  key="$key_root/$domain/id_ed25519"
+  if [[ "$action" == "git-key-generate" ]]; then
+    install -d -o root -g root -m 0711 "$key_root"
+    [[ ! -L "$key_root/$domain" ]] || fail "Invalid Git key directory."
+    install -d -o "$site_user" -g "$site_user" -m 0700 "$key_root/$domain"
+    if [[ ! -e "$key" && ! -e "$key.pub" ]]; then
+      runuser -u "$site_user" -- ssh-keygen -q -t ed25519 -N '' -C "xpanel-$domain" -f "$key"
+    fi
+  fi
+  [[ -f "$key" && ! -L "$key" ]] || {
+    [[ "$action" == "git-key-public" ]] && return 0
+    fail "Git deploy key is incomplete."
+  }
+  [[ "$(stat -c %U "$key")" == "$site_user" && "$(stat -c %a "$key")" == "600" ]] || fail "Invalid Git key ownership or permissions."
+  runuser -u "$site_user" -- ssh-keygen -y -f "$key"
+}
+
 git_deploy() {
-  local domain="$2" document_root="$3" repository_url="$4" branch="$5" site_user="$6"
+  local domain="$2" document_root="$3" repository_url="$4" branch="$5" site_user="$6" access_mode="${7:-public}"
   valid_domain "$domain" || fail "Invalid Git domain."
   valid_document_root "$document_root" || fail "Invalid Git document root."
   valid_site_identity "$site_user" || fail "Invalid Git site user."
-  [[ "$repository_url" =~ ^https://(github\.com|gitlab\.com|bitbucket\.org)/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$ ]] || fail "Unsupported Git repository URL."
+  [[ "$repository_url" =~ ^https://(github\.com|gitlab\.com|bitbucket\.org)/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+){1,5}(\.git)?$ ]] || fail "Unsupported Git repository URL."
   [[ "$branch" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$ && "$branch" != *..* && "$branch" != */ && "$branch" != *'@{'* ]] || fail "Invalid Git branch."
+  [[ "$access_mode" == "public" || "$access_mode" == "private" ]] || fail "Invalid Git access mode."
   local repositories_root="/var/lib/xpanel-host/git"
-  local repository="$repositories_root/$domain" staging lock
+  local repository="$repositories_root/$domain" staging lock remote_url="$repository_url"
+  local provider path fingerprint key_root="/var/lib/xpanel-host/git-keys/$domain" key ssh_command scanned known_hosts scanned_fingerprints
+  local git_env=(env GIT_TERMINAL_PROMPT=0 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1)
+  if [[ "$access_mode" == "private" ]]; then
+    provider="${repository_url#https://}"
+    provider="${provider%%/*}"
+    path="${repository_url#https://$provider/}"
+    case "$provider" in
+      github.com) fingerprint='SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU' ;;
+      gitlab.com) fingerprint='SHA256:eUXGGm1YGsMAS7vkcx6JOJdOGHPem5gQp4taiCfCLB8' ;;
+      bitbucket.org) fingerprint='SHA256:ybgmFkzwOSotHTHLJgHO0QN8L0xErw6vd0VhFA9m3SM' ;;
+      *) fail "Unsupported Git SSH provider." ;;
+    esac
+    key="$key_root/id_ed25519"
+    [[ -f "$key" && ! -L "$key" && "$(stat -c %U "$key")" == "$site_user" && "$(stat -c %a "$key")" == "600" ]] || fail "Generate a deploy key for this site first."
+    scanned="$(mktemp)"
+    if ! ssh-keyscan -T 10 -t ed25519 "$provider" 2>/dev/null > "$scanned" || [[ ! -s "$scanned" ]]; then
+      rm -f -- "$scanned"
+      fail "Could not verify the Git provider SSH host key."
+    fi
+    scanned_fingerprints="$(ssh-keygen -lf "$scanned" 2>/dev/null | awk '{print $2}')"
+    if ! grep -Fxq -- "$fingerprint" <<< "$scanned_fingerprints" \
+      || grep -Fxvq -- "$fingerprint" <<< "$scanned_fingerprints"; then
+      rm -f -- "$scanned"
+      fail "Git provider SSH host key does not match its published fingerprint."
+    fi
+    known_hosts="/var/lib/xpanel-host/git-keys/known-$provider"
+    [[ ! -L "$known_hosts" ]] || fail "Invalid Git known_hosts file."
+    install -o root -g root -m 0644 "$scanned" "$known_hosts"
+    rm -f -- "$scanned"
+    remote_url="git@$provider:$path"
+    ssh_command="ssh -i $key -o IdentitiesOnly=yes -o BatchMode=yes -o PasswordAuthentication=no -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile=$known_hosts -o GlobalKnownHostsFile=/dev/null"
+    git_env+=("GIT_SSH_COMMAND=$ssh_command")
+  fi
   install -d -o root -g root -m 0711 "$repositories_root"
   lock="/run/lock/xpanel-git-$domain.lock"
   exec 9>"$lock"
@@ -1755,15 +1811,15 @@ git_deploy() {
   if [[ ! -d "$repository/.git" ]]; then
     [[ ! -e "$repository" ]] || fail "Invalid existing Git cache."
     install -d -o "$site_user" -g "$site_user" -m 0750 "$repository"
-    if ! runuser -u "$site_user" -- git clone --no-checkout -- "$repository_url" "$repository"; then
+    if ! runuser -u "$site_user" -- "${git_env[@]}" git clone --no-checkout -- "$remote_url" "$repository"; then
       rm -rf -- "$repository"
       fail "Git clone failed."
     fi
   else
     [[ "$(stat -c %U "$repository")" == "$site_user" ]] || fail "Invalid Git cache owner."
-    runuser -u "$site_user" -- git -C "$repository" remote set-url origin "$repository_url"
+    runuser -u "$site_user" -- "${git_env[@]}" git -C "$repository" remote set-url origin "$remote_url"
   fi
-  runuser -u "$site_user" -- git -C "$repository" fetch --prune origin "$branch"
+  runuser -u "$site_user" -- "${git_env[@]}" git -C "$repository" fetch --prune origin "$branch"
   staging="$(mktemp -d "$repositories_root/.deploy-$domain.XXXXXX")"
   trap 'rm -rf -- "$staging"' RETURN
   chown "$site_user:$site_user" "$staging"
@@ -3246,6 +3302,7 @@ case "$ACTION" in
   resource-snapshot) resource_snapshot "$@" ;;
   cache-purge) cache_purge "$@" ;;
   git-deploy) git_deploy "$@" ;;
+  git-key-public|git-key-generate) git_key "$@" ;;
   git-remove) git_remove "$@" ;;
   auth-sync) auth_sync "$@" ;;
   ssl-issue|ssl-wildcard-issue|ssl-delete) ssl_action "$@" ;;

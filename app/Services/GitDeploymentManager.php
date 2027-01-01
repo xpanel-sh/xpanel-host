@@ -20,7 +20,7 @@ class GitDeploymentManager
         try {
             $output = $this->commands->run([
                 'sudo', '-n', (string) config('xpanel.site_helper'), 'git-deploy',
-                $site->domain, $site->document_root, $repository->repository_url, $repository->branch, $site->systemUser(),
+                $site->domain, $site->document_root, $repository->repository_url, $repository->branch, $site->systemUser(), $repository->access_mode ?? 'public',
             ], timeout: 1800);
             if (! preg_match('/^commit=([a-f0-9]{40})$/m', $output, $matches)) {
                 throw new \RuntimeException('El helper no devolvió el commit desplegado.');
@@ -33,6 +33,28 @@ class GitDeploymentManager
             $repository->update(['status' => 'failed', 'last_error' => $exception->getMessage()]);
             throw $exception;
         }
+    }
+
+    public function publicKey(Site $site): string
+    {
+        if (! config('xpanel.apply_system_changes')) {
+            return '';
+        }
+
+        return $this->commands->run([
+            'sudo', '-n', (string) config('xpanel.site_helper'), 'git-key-public', $site->domain, $site->systemUser(),
+        ]);
+    }
+
+    public function generateKey(Site $site): string
+    {
+        if (! config('xpanel.apply_system_changes')) {
+            return '';
+        }
+
+        return $this->commands->run([
+            'sudo', '-n', (string) config('xpanel.site_helper'), 'git-key-generate', $site->domain, $site->systemUser(),
+        ]);
     }
 
     public function disconnect(Site $site): void

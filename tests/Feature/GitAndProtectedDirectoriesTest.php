@@ -108,7 +108,7 @@ class GitAndProtectedDirectoriesTest extends TestCase
         $this->mock(ServerCommandRunner::class, function ($mock) use ($site): void {
             $mock->shouldReceive('run')->once()->with([
                 'sudo', '-n', '/opt/xpanel-host/scripts/xpanel-site-helper.sh', 'git-deploy',
-                $site->domain, $site->document_root, 'https://github.com/xpanel-sh/example.git', 'release/1.0', $site->systemUser(),
+                $site->domain, $site->document_root, 'https://github.com/xpanel-sh/example.git', 'release/1.0', $site->systemUser(), 'public',
             ], null, 1800)->andReturn('commit=0123456789abcdef0123456789abcdef01234567');
         });
 
@@ -117,6 +117,39 @@ class GitAndProtectedDirectoriesTest extends TestCase
             'branch' => 'release/1.0', 'confirmation' => 'DEPLOY',
         ])->assertSessionHas('status');
         $this->assertDatabaseHas('site_git_repositories', ['site_id' => $site->id, 'status' => 'deployed']);
+    }
+
+    public function test_private_repository_requires_a_site_deploy_key_and_keeps_private_mode(): void
+    {
+        $site = $this->site();
+        $this->actingAs($this->owner())->post(route('sites.git.store', $site), [
+            'repository_url' => 'https://github.com/xpanel-sh/private.git',
+            'branch' => 'main', 'access_mode' => 'private', 'confirmation' => 'DEPLOY',
+        ])->assertSessionHas('status');
+
+        $this->assertDatabaseHas('site_git_repositories', [
+            'site_id' => $site->id, 'access_mode' => 'private', 'status' => 'staged',
+        ]);
+    }
+
+    public function test_private_deploy_without_a_key_stops_before_creating_a_backup(): void
+    {
+        $site = $this->site();
+        config(['xpanel.apply_system_changes' => true, 'xpanel.site_helper' => '/opt/xpanel-host/scripts/xpanel-site-helper.sh']);
+        $this->mock(ServerCommandRunner::class, function ($mock) use ($site): void {
+            $mock->shouldReceive('run')->once()->with([
+                'sudo', '-n', '/opt/xpanel-host/scripts/xpanel-site-helper.sh',
+                'git-key-public', $site->domain, $site->systemUser(),
+            ])->andReturn('');
+        });
+        $this->mock(SiteBackupManager::class)->shouldNotReceive('create');
+
+        $this->actingAs($this->owner())->post(route('sites.git.store', $site), [
+            'repository_url' => 'https://gitlab.com/team/project/private.git',
+            'branch' => 'main', 'access_mode' => 'private', 'confirmation' => 'DEPLOY',
+        ])->assertSessionHasErrors('deploy');
+
+        $this->assertDatabaseCount('site_git_repositories', 0);
     }
 
     public function test_directory_password_is_hashed_and_gateway_proxies_after_auth(): void

@@ -6,7 +6,7 @@
 <div class="flex grow rounded-xl bg-background border border-input lg:ms-(--sidebar-width) mt-0 lg:mt-(--header-height) m-5">
   <div class="flex flex-col grow kt-scrollable-y-auto pt-5"><main class="grow"><div class="kt-container-fluid grid gap-5">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div><div class="text-sm text-secondary-foreground">Archivos / {{ $site->domain }}</div><h1 class="text-2xl font-semibold text-mono">Backups y restauración</h1><p class="mt-1 text-sm text-secondary-foreground">Cada paquete contiene los archivos del sitio y, en el servidor real, volcados consistentes de sus bases MariaDB.</p></div>
+      <div><div class="text-sm text-secondary-foreground">Archivos / {{ $site->domain }}</div><h1 class="text-2xl font-semibold text-mono">Backups y restauración</h1><p class="mt-1 text-sm text-secondary-foreground">Cada paquete contiene los archivos del sitio y, en el servidor real, copias de las bases de datos asociadas a este sitio.</p></div>
       @if(auth()->user()->hasPermission(\App\Support\Permissions::SITES_MANAGE))
         <form method="post" action="{{ route('sites.backups.store', $site) }}">@csrf<button class="kt-btn kt-btn-primary" type="submit"><i class="ki-filled ki-plus"></i> Crear backup ahora</button></form>
       @endif

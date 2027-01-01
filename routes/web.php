@@ -311,6 +311,7 @@ Route::middleware('setup.complete')->group(function () {
             Route::post('/sites/{site}/advanced/ip-manager', [IpRuleController::class, 'store'])->name('sites.ip-rules.store');
             Route::delete('/sites/{site}/advanced/ip-manager/{ipRule}', [IpRuleController::class, 'destroy'])->name('sites.ip-rules.destroy');
             Route::post('/sites/{site}/advanced/git', [GitDeploymentController::class, 'store'])->name('sites.git.store');
+            Route::post('/sites/{site}/advanced/git/key', [GitDeploymentController::class, 'generateKey'])->name('sites.git.key.generate');
             Route::post('/sites/{site}/advanced/git/deploy', [GitDeploymentController::class, 'deploy'])->name('sites.git.deploy');
             Route::delete('/sites/{site}/advanced/git', [GitDeploymentController::class, 'destroy'])->name('sites.git.destroy');
             Route::post('/sites/{site}/advanced/password-protect-directories', [ProtectedDirectoryController::class, 'store'])->name('sites.protected-directories.store');
