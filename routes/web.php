@@ -431,7 +431,7 @@ Route::get('/healthz', fn () => response()->json([
 
 Route::get('/version', fn () => response()->json([
     'service' => 'xpanel-host',
-    'version' => '0.1.0-dev',
+    'version' => trim(file_get_contents(base_path('VERSION'))),
 ]));
 
 // Called only by the loopback sshd forced-command gate, never by a browser

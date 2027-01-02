@@ -4,6 +4,7 @@ Los cambios importantes de XPanel Host se documentarán aquí. El formato sigue 
 
 ## [0.2.0-beta.1] - En preparación
 
+- La versión de desarrollo se lee de `VERSION` en la consola y en `/version`. El hash de Git identifica cada revisión sin inventar una nueva versión para cada commit.
 - Cada base MariaDB, PostgreSQL o MongoDB activa puede descargarse completa desde su fila. La exportación se limita al hosting y se limpia al terminar la transferencia.
 - La descarga ya no devuelve 429 tras varios intentos seguidos; mantiene la sesión, el permiso de gestión y la comprobación de pertenencia de la base.
 - Adminer reemplaza DbGate: se instala con Host, se abre desde la sesión autenticada del panel y ofrece un CSS propio. SQLite solo admite archivos registrados fuera de la carpeta pública.

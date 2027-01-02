@@ -368,6 +368,8 @@ xpanel version
 xpanel git
 ```
 
+`VERSION` indica el hito de desarrollo del producto; el hash que muestra la CLI identifica el código exacto del checkout. No se incrementa la versión por cada commit. Antes de publicar una versión, se revisa `CHANGELOG.md`, se cambia `VERSION` al número final y se crea la etiqueta Git `vN.N.N` sobre la revisión aprobada. Los hitos `alpha` anteriores del registro son retrospectivos y no equivalen a versiones publicadas.
+
 También puedes indicar la raíz explícitamente:
 
 ```bash

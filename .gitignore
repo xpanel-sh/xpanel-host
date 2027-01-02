@@ -6,6 +6,8 @@
 /vendor/
 /public/build/
 /public/hot
+/public/storage
+/resources/adminer/.adminer.??????
 /storage/*.key
 /storage/app/gateways/
 /storage/app/mail/
