@@ -99,25 +99,57 @@ class GitAndProtectedDirectoriesTest extends TestCase
         $this->assertDatabaseCount('site_git_repositories', 0);
     }
 
-    public function test_real_git_deploy_uses_only_validated_helper_arguments(): void
+    public function test_git_deployment_requires_review_and_applies_only_selected_files(): void
     {
         $site = $this->site();
         config(['xpanel.apply_system_changes' => true, 'xpanel.site_helper' => '/opt/xpanel-host/scripts/xpanel-site-helper.sh']);
+        $commit = '0123456789abcdef0123456789abcdef01234567';
+        $files = [['path' => 'index.php', 'local_hash' => str_repeat('a', 64)]];
         $this->mock(SiteBackupManager::class, function ($mock): void {
             $mock->shouldReceive('create')->once()->with(\Mockery::type(Site::class), \Mockery::type(User::class), 'pre_deploy')->andReturn(new SiteBackup);
         });
-        $this->mock(ServerCommandRunner::class, function ($mock) use ($site): void {
+        $this->mock(ServerCommandRunner::class, function ($mock) use ($site, $commit, $files): void {
             $mock->shouldReceive('run')->once()->with([
                 'sudo', '-n', '/opt/xpanel-host/scripts/xpanel-site-helper.sh', 'git-deploy',
-                $site->domain, $site->document_root, 'https://github.com/xpanel-sh/example.git', 'release/1.0', $site->systemUser(), 'public',
-            ], null, 1800)->andReturn('commit=0123456789abcdef0123456789abcdef01234567');
+                $site->domain, $site->document_root, 'https://github.com/xpanel-sh/example.git', 'release/1.0', $site->systemUser(), 'public', $commit,
+            ], json_encode($files), 1800)->andReturn('commit='.$commit);
         });
 
         $this->actingAs($this->owner())->post(route('sites.git.store', $site), [
             'repository_url' => 'https://github.com/xpanel-sh/example.git',
             'branch' => 'release/1.0', 'confirmation' => 'DEPLOY',
         ])->assertSessionHas('status');
+        $this->assertDatabaseHas('site_git_repositories', ['site_id' => $site->id, 'status' => 'staged']);
+        $this->actingAs($this->owner())->post(route('sites.git.deploy', $site), [
+            'commit' => $commit, 'files' => $files,
+        ])->assertSessionHas('status');
         $this->assertDatabaseHas('site_git_repositories', ['site_id' => $site->id, 'status' => 'deployed']);
+    }
+
+    public function test_git_preview_and_file_comparison_use_the_same_commit(): void
+    {
+        $site = $this->site();
+        $site->gitRepository()->create([
+            'repository_url' => 'https://github.com/xpanel-sh/example.git',
+            'branch' => 'main', 'access_mode' => 'public', 'status' => 'staged',
+        ]);
+        $commit = str_repeat('a', 40);
+        $manifest = [['path' => 'index.php', 'status' => 'modified', 'local_hash' => str_repeat('b', 64)]];
+        config(['xpanel.site_helper' => '/opt/xpanel-host/scripts/xpanel-site-helper.sh']);
+        $this->mock(ServerCommandRunner::class, function ($mock) use ($site, $commit, $manifest): void {
+            $base = ['sudo', '-n', '/opt/xpanel-host/scripts/xpanel-site-helper.sh'];
+            $args = [$site->domain, $site->document_root, 'https://github.com/xpanel-sh/example.git', 'main', $site->systemUser(), 'public'];
+            $mock->shouldReceive('run')->once()->with([...$base, 'git-preview', ...$args], null, 1800)
+                ->andReturn('commit='.$commit."\n".json_encode($manifest));
+            $mock->shouldReceive('run')->once()->with([...$base, 'git-preview-file', ...$args, $commit, 'index.php'], null, 1800)
+                ->andReturn(json_encode(['path' => 'index.php', 'status' => 'modified', 'local' => 'local', 'incoming' => 'from git']));
+        });
+
+        $owner = $this->actingAs($this->owner());
+        $owner->get(route('sites.git.index', $site))->assertOk()->assertSee('xp-git-review');
+        $owner->postJson(route('sites.git.preview', $site))->assertOk()->assertJsonPath('files.0.path', 'index.php');
+        $owner->postJson(route('sites.git.preview-file', $site), ['commit' => $commit, 'path' => 'index.php'])
+            ->assertOk()->assertJsonPath('incoming', 'from git');
     }
 
     public function test_private_repository_requires_a_site_deploy_key_and_keeps_private_mode(): void
@@ -168,7 +200,7 @@ class GitAndProtectedDirectoriesTest extends TestCase
         });
 
         try {
-            app(GitDeploymentManager::class)->deploy($site, $repository);
+            app(GitDeploymentManager::class)->deploy($site, $repository, str_repeat('a', 40), [['path' => 'index.php', 'local_hash' => null]]);
             $this->fail('Expected the deployment to fail.');
         } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('Privado (llave SSH)', $exception->getMessage());

@@ -1772,6 +1772,7 @@ git_key() {
 
 git_deploy() {
   local domain="$2" document_root="$3" repository_url="$4" branch="$5" site_user="$6" access_mode="${7:-public}"
+  local expected_commit="${8:-}" review_path="${9:-}" commit selection
   valid_domain "$domain" || fail "Invalid Git domain."
   valid_document_root "$document_root" || fail "Invalid Git document root."
   valid_site_identity "$site_user" || fail "Invalid Git site user."
@@ -1830,6 +1831,13 @@ git_deploy() {
     runuser -u "$site_user" -- "${git_env[@]}" git -C "$repository" remote set-url origin "$remote_url"
   fi
   runuser -u "$site_user" -- "${git_env[@]}" git -C "$repository" fetch --prune origin "$branch"
+  commit="$(runuser -u "$site_user" -- git -C "$repository" rev-parse FETCH_HEAD)"
+  if [[ "$ACTION" != "git-preview" ]]; then
+    [[ "$expected_commit" =~ ^[a-f0-9]{40}$ && "$expected_commit" == "$commit" ]] || fail "El commit cambió. Revisa la vista previa antes de desplegar."
+  fi
+  if runuser -u "$site_user" -- git -C "$repository" ls-tree -r FETCH_HEAD | awk '$1 == "120000" { found=1 } END { exit !found }'; then
+    fail "Deployments containing symbolic links are not allowed."
+  fi
   staging="$(mktemp -d "$repositories_root/.deploy-$domain.XXXXXX")"
   trap 'rm -rf -- "$staging"' RETURN
   chown "$site_user:$site_user" "$staging"
@@ -1837,16 +1845,29 @@ git_deploy() {
   if find -P "$staging" -type l -print -quit | grep -q .; then
     fail "Deployments containing symbolic links are not allowed."
   fi
+  if [[ "$ACTION" == "git-preview" ]]; then
+    printf 'commit=%s\n' "$commit"
+    python3 "$ROOT/scripts/git-deploy-review.py" manifest "$staging" "$document_root"
+    return
+  fi
+  if [[ "$ACTION" == "git-preview-file" ]]; then
+    python3 "$ROOT/scripts/git-deploy-review.py" file "$staging" "$document_root" "$review_path"
+    return
+  fi
+  [[ "$ACTION" == "git-deploy" ]] || fail "Invalid Git action."
+  selection="$(mktemp "$repositories_root/.selection-$domain.XXXXXX")"
+  trap 'rm -rf -- "$staging" "$selection"' RETURN
+  python3 "$ROOT/scripts/git-deploy-review.py" selected "$staging" "$document_root" > "$selection" || fail "La selección ya no coincide con el sitio. Revisa de nuevo."
   install -d -o "$site_user" -g "$site_user" -m 0750 "$document_root"
   # Deploy repository files without removing files added locally through iKode,
   # FTP or the application. A matching path from Git still updates that file.
-  rsync -a \
+  rsync -a --from0 --files-from="$selection" \
     --exclude='.env' --exclude='.well-known/' --exclude='.xpanel-errors/' \
     --exclude='storage/logs/' --exclude='storage/framework/sessions/' \
     "$staging/" "$document_root/"
   chown_site_content "$document_root" "$site_user"
   grant_panel_file_access "$document_root"
-  printf 'commit=%s\n' "$(runuser -u "$site_user" -- git -C "$repository" rev-parse FETCH_HEAD)"
+  printf 'commit=%s\n' "$commit"
 }
 
 git_remove() {
@@ -3313,7 +3334,7 @@ case "$ACTION" in
   access-log-read) access_log_read "$@" ;;
   resource-snapshot) resource_snapshot "$@" ;;
   cache-purge) cache_purge "$@" ;;
-  git-deploy) git_deploy "$@" ;;
+  git-deploy|git-preview|git-preview-file) git_deploy "$@" ;;
   git-key-public|git-key-generate) git_key "$@" ;;
   git-remove) git_remove "$@" ;;
   auth-sync) auth_sync "$@" ;;

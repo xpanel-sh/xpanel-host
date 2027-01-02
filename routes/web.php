@@ -313,6 +313,8 @@ Route::middleware('setup.complete')->group(function () {
             Route::post('/sites/{site}/advanced/git', [GitDeploymentController::class, 'store'])->name('sites.git.store');
             Route::post('/sites/{site}/advanced/git/key', [GitDeploymentController::class, 'generateKey'])->name('sites.git.key.generate');
             Route::post('/sites/{site}/advanced/git/deploy', [GitDeploymentController::class, 'deploy'])->name('sites.git.deploy');
+            Route::post('/sites/{site}/advanced/git/preview', [GitDeploymentController::class, 'preview'])->name('sites.git.preview');
+            Route::post('/sites/{site}/advanced/git/preview-file', [GitDeploymentController::class, 'previewFile'])->name('sites.git.preview-file');
             Route::delete('/sites/{site}/advanced/git', [GitDeploymentController::class, 'destroy'])->name('sites.git.destroy');
             Route::post('/sites/{site}/advanced/password-protect-directories', [ProtectedDirectoryController::class, 'store'])->name('sites.protected-directories.store');
             Route::delete('/sites/{site}/advanced/password-protect-directories/{protectedDirectory}', [ProtectedDirectoryController::class, 'destroy'])->name('sites.protected-directories.destroy');

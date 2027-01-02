@@ -31,7 +31,7 @@ class HostBrokerClient
         $request = Http::asJson()
             ->acceptJson()
             ->timeout(match ($action) {
-                'backup-create', 'backup-restore', 'git-deploy' => 1800,
+                'backup-create', 'backup-restore', 'git-deploy', 'git-preview', 'git-preview-file' => 1800,
                 'database-export' => 600,
                 default => 300,
             })

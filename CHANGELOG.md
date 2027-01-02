@@ -4,6 +4,7 @@ Los cambios importantes de XPanel Host se documentarán aquí. El formato sigue 
 
 ## [0.2.0-beta.1] - En preparación
 
+- El despliegue Git muestra los archivos nuevos y modificados antes de publicar, permite comparar el contenido local con el del repositorio y aplicar solo los seleccionados. La revisión fija el commit y detecta cambios locales posteriores.
 - El despliegue Git conserva los archivos añadidos localmente que no están en el repositorio. Los archivos con la misma ruta sí reciben la versión del commit y el backup previo permite recuperar su contenido anterior.
 - Al cambiar un sitio a Apache, Host comprueba que el backend escuche en su puerto privado antes de recargar Nginx; si no arranca, informa del fallo y permite revertir el cambio.
 - Adminer procesa los SQL y SQL.GZ subidos de uno en uno desde el archivo temporal, en fragmentos, evitando cargar en memoria todo el respaldo antes de importarlo.
