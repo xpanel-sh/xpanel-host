@@ -4,6 +4,7 @@ Los cambios importantes de XPanel Host se documentarán aquí. El formato sigue 
 
 ## [0.2.0-beta.1] - En preparación
 
+- El worker de Codex se versiona como ejecutable, igual que lo deja el instalador; una instalación nueva ya no bloquea `xpanel update` por un cambio de permiso artificial.
 - Git muestra el modo de acceso guardado y explica cómo pasar un repositorio privado de HTTPS a la llave SSH del sitio cuando GitHub rechaza el clon sin credenciales.
 - La versión de desarrollo se lee de `VERSION` en la consola y en `/version`. El hash de Git identifica cada revisión sin inventar una nueva versión para cada commit.
 - Cada base MariaDB, PostgreSQL o MongoDB activa puede descargarse completa desde su fila. La exportación se limita al hosting y se limpia al terminar la transferencia.
