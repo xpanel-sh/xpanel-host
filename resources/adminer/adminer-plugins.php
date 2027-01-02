@@ -5,6 +5,11 @@
 // is allowed to accept an empty SQLite password.
 final class XPanelSqliteLogin
 {
+    public function importServerPath()
+    {
+        return $GLOBALS['xpanel_adminer_import_path'] ?? 'adminer.sql';
+    }
+
     public function css()
     {
         // The stylesheet belongs to XPanel, not the downloaded Adminer core.

@@ -4,6 +4,7 @@ Los cambios importantes de XPanel Host se documentarán aquí. El formato sigue 
 
 ## [0.2.0-beta.1] - En preparación
 
+- Adminer procesa los SQL y SQL.GZ subidos de uno en uno desde el archivo temporal, en fragmentos, evitando cargar en memoria todo el respaldo antes de importarlo.
 - El worker de Codex se versiona como ejecutable, igual que lo deja el instalador; una instalación nueva ya no bloquea `xpanel update` por un cambio de permiso artificial.
 - Git muestra el modo de acceso guardado y explica cómo pasar un repositorio privado de HTTPS a la llave SSH del sitio cuando GitHub rechaza el clon sin credenciales.
 - La versión de desarrollo se lee de `VERSION` en la consola y en `/version`. El hash de Git identifica cada revisión sin inventar una nueva versión para cada commit.

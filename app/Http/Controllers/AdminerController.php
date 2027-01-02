@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SiteSqliteDatabase;
 use App\Services\SiteSqliteDatabaseManager;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -35,6 +36,29 @@ class AdminerController extends Controller
         $originalDirectory = getcwd();
         $originalScriptName = $_SERVER['SCRIPT_NAME'] ?? null;
         $originalPhpSelf = $_SERVER['PHP_SELF'] ?? null;
+        $originalWebfile = $_POST['webfile'] ?? null;
+        $temporaryGzip = null;
+        $importFiles = $request->file('sql_file');
+        if ($request->isMethod('POST') && $request->query->has('import') && is_array($importFiles) && count($importFiles) === 1) {
+            $upload = reset($importFiles);
+            if ($upload instanceof UploadedFile && $upload->isValid()) {
+                $path = $upload->getRealPath();
+                if ($path !== false && is_file($path) && ! is_link($path)) {
+                    if (str_ends_with(strtolower($upload->getClientOriginalName()), '.gz')) {
+                        $temporaryGzip = $path.'.gz';
+                        abort_if(file_exists($temporaryGzip) || is_link($temporaryGzip), 500, 'No se pudo preparar el SQL comprimido.');
+                        $upload->move(dirname($path), basename($temporaryGzip));
+                        register_shutdown_function(static function () use ($temporaryGzip): void {
+                            if (is_file($temporaryGzip) && ! is_link($temporaryGzip)) {
+                                @unlink($temporaryGzip);
+                            }
+                        });
+                    }
+                    $GLOBALS['xpanel_adminer_import_path'] = $path;
+                    $_POST['webfile'] = '1';
+                }
+            }
+        }
         $_SERVER['SCRIPT_NAME'] = '/adminer';
         $_SERVER['PHP_SELF'] = '/adminer';
         chdir($directory);
@@ -52,6 +76,15 @@ class AdminerController extends Controller
             }
             $_SERVER['SCRIPT_NAME'] = $originalScriptName;
             $_SERVER['PHP_SELF'] = $originalPhpSelf;
+            unset($GLOBALS['xpanel_adminer_import_path']);
+            if ($originalWebfile === null) {
+                unset($_POST['webfile']);
+            } else {
+                $_POST['webfile'] = $originalWebfile;
+            }
+            if ($temporaryGzip !== null && is_file($temporaryGzip)) {
+                unlink($temporaryGzip);
+            }
         }
 
         return response($body);
