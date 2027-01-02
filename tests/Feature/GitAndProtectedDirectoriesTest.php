@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\Site;
 use App\Models\SiteBackup;
 use App\Models\User;
+use App\Services\GitDeploymentManager;
 use App\Services\ServerCommandRunner;
 use App\Services\SiteBackupManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -150,6 +151,32 @@ class GitAndProtectedDirectoriesTest extends TestCase
         ])->assertSessionHasErrors('deploy');
 
         $this->assertDatabaseCount('site_git_repositories', 0);
+    }
+
+    public function test_https_authentication_failure_explains_private_deploy_key_setup(): void
+    {
+        $site = $this->site();
+        $repository = $site->gitRepository()->create([
+            'repository_url' => 'https://github.com/team/private.git',
+            'branch' => 'main', 'access_mode' => 'public', 'status' => 'pending',
+        ]);
+        config(['xpanel.apply_system_changes' => true]);
+        $this->mock(ServerCommandRunner::class, function ($mock): void {
+            $mock->shouldReceive('run')->once()->andThrow(new \RuntimeException(
+                "Cloning into '/var/lib/xpanel-host/git/deploy.example.com'... fatal: could not read Username for 'https://github.com': terminal prompts disabled",
+            ));
+        });
+
+        try {
+            app(GitDeploymentManager::class)->deploy($site, $repository);
+            $this->fail('Expected the deployment to fail.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Privado (llave SSH)', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('site_git_repositories', [
+            'id' => $repository->id, 'status' => 'failed',
+        ]);
     }
 
     public function test_directory_password_is_hashed_and_gateway_proxies_after_auth(): void

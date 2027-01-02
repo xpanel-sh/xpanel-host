@@ -30,6 +30,19 @@ class GitDeploymentManager
                 'last_error' => null, 'deployed_at' => now(),
             ]);
         } catch (\Throwable $exception) {
+            if (($repository->access_mode ?? 'public') === 'public'
+                && str_contains($exception->getMessage(), 'could not read Username for')) {
+                $exception = new \RuntimeException(
+                    'GitHub solicita credenciales para este repositorio. Genera la llave de despliegue del sitio, añádela como Deploy key de solo lectura en GitHub y cambia la visibilidad a "Privado (llave SSH)" en Cambiar repositorio.',
+                    previous: $exception,
+                );
+            } elseif ($repository->access_mode === 'private'
+                && str_contains($exception->getMessage(), 'Permission denied (publickey)')) {
+                $exception = new \RuntimeException(
+                    'Git rechazó la llave SSH. Comprueba que la llave pública de este sitio esté añadida como Deploy key de solo lectura en el repositorio correcto.',
+                    previous: $exception,
+                );
+            }
             $repository->update(['status' => 'failed', 'last_error' => $exception->getMessage()]);
             throw $exception;
         }
