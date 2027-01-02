@@ -312,7 +312,7 @@ panel_update_run() {
 }
 
 reload_web_server() {
-  local engine="$1"
+  local engine="$1" apache_expected=false
   if [[ "$engine" == "apache" ]]; then
     if [[ -n "$APACHE_CONFIG" ]]; then
       [[ "$APACHE_CONFIG" =~ ^/etc/xpanel-vps/instances/[a-f0-9-]{36}/apache\.conf$ ]] || fail "Invalid managed Apache configuration."
@@ -320,6 +320,7 @@ reload_web_server() {
       [[ "$APACHE_BACKEND_PORT" =~ ^5[0-9]{4}$ ]] || fail "Invalid managed Apache port."
       local apache_sites="${APACHE_CONFIG%/*}/apache/sites"
       if compgen -G "$apache_sites/*.conf" >/dev/null; then
+        apache_expected=true
         APACHE_RUN_DIR=/run/apache2 APACHE_LOCK_DIR=/var/lock/apache2 APACHE_LOG_DIR=/var/log/apache2 APACHE_RUN_USER="$SITE_USER" APACHE_RUN_GROUP="$SITE_GROUP" apache2 -t -f "$APACHE_CONFIG"
         systemctl enable "$APACHE_SERVICE" >/dev/null
         if systemctl is-active --quiet "$APACHE_SERVICE"; then systemctl reload "$APACHE_SERVICE"; else systemctl start "$APACHE_SERVICE"; fi
@@ -327,8 +328,17 @@ reload_web_server() {
         systemctl disable --now "$APACHE_SERVICE" >/dev/null 2>&1 || true
       fi
     else
+      if compgen -G '/etc/apache2/sites-enabled/xpanel-*.conf' >/dev/null; then apache_expected=true; fi
       apache2ctl configtest
       systemctl reload apache2
+    fi
+    if [[ "$apache_expected" == true ]]; then
+      local apache_port="$APACHE_BACKEND_PORT" attempt
+      for attempt in 1 2 3 4 5; do
+        if ss -H -ltn "sport = :$apache_port" | grep -q .; then break; fi
+        sleep 1
+      done
+      ss -H -ltn "sport = :$apache_port" | grep -q . || fail "Apache no está escuchando en 127.0.0.1:$apache_port tras aplicar el sitio. Revisa el servicio y sus registros antes de activar el proxy Nginx."
     fi
   elif [[ "$engine" == "openlitespeed" ]]; then
     /usr/local/lsws/bin/openlitespeed -t
