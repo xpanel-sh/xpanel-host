@@ -216,7 +216,7 @@ Para HTTPS wildcard conecta primero Cloudflare desde **Avanzado → Editor DNS**
 - **Avanzado → Caché** limpia únicamente ubicaciones conocidas de Laravel, WordPress y cachés convencionales; no elimina sesiones ni archivos subidos.
 - **Avanzado → Protección Hotlink** protege extensiones elegidas y permite referentes adicionales.
 - **Avanzado → Administrador de IP** trabaja en modo blocklist o allowlist con IPv4, IPv6 y CIDR. ACME permanece permitido para no romper renovaciones.
-- **Avanzado → Git** despliega ramas de repositorios HTTPS públicos de GitHub, GitLab o Bitbucket. Antes de reemplazar archivos crea un backup `pre_deploy`; publica desde una caché privada, rechaza symlinks y conserva `.env`, ACME, páginas de error y sesiones.
+- **Avanzado → Git** despliega ramas de repositorios públicos o privados de GitHub, GitLab o Bitbucket. Antes de actualizar archivos crea un backup `pre_deploy`; publica desde una caché privada, rechaza symlinks y conserva archivos locales ausentes de Git, `.env`, ACME, páginas de error y sesiones. Un archivo con la misma ruta en Git sí se actualiza.
 - **Avanzado → Directorios protegidos** aplica HTTP Basic antes del backend; las contraseñas se almacenan únicamente como hashes bcrypt legibles por Nginx.
 
 En una MicroVM administrada por VM, cada alias también debe registrarse como dominio de entrada en VM/Traefik. Host configura el servicio interno, pero no modifica automáticamente el enrutamiento del servidor padre.

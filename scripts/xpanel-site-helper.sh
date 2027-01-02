@@ -1838,7 +1838,9 @@ git_deploy() {
     fail "Deployments containing symbolic links are not allowed."
   fi
   install -d -o "$site_user" -g "$site_user" -m 0750 "$document_root"
-  rsync -a --delete \
+  # Deploy repository files without removing files added locally through iKode,
+  # FTP or the application. A matching path from Git still updates that file.
+  rsync -a \
     --exclude='.env' --exclude='.well-known/' --exclude='.xpanel-errors/' \
     --exclude='storage/logs/' --exclude='storage/framework/sessions/' \
     "$staging/" "$document_root/"
